@@ -105,4 +105,8 @@ public sealed class JournalEntry
 
         Status = JournalEntryStatus.Reversed;
     }
+
+#pragma warning disable CS8618
+    private JournalEntry() { }
+#pragma warning restore CS8618
 }

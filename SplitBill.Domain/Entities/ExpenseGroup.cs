@@ -173,4 +173,9 @@ public sealed class ExpenseGroup
                 $"Group '{GroupId}' net balance sum drifted to '{totalNet}' instead of 0.00.");
         }
     }
+
+#pragma warning disable CS8618
+    private ExpenseGroup() { }
+#pragma warning restore CS8618
 }
+

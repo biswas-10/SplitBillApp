@@ -1,6 +1,10 @@
 <Solution>
+  <Project Path="../SplitBill.Api.Tests/SplitBill.Api.Tests.csproj" />
+  <Project Path="../SplitBill.Api/SplitBill.Api.csproj" />
+  <Project Path="../SplitBill.Application/SplitBill.Application.csproj" />
   <Project Path="../SplitBill.Domain.Tests/SplitBill.Domain.Tests.csproj" Id="8448cb2a-ee78-4589-a76e-2ba8611a2be0" />
   <Project Path="../SplitBill.Domain/SplitBill.Domain.csproj" Id="680a1a85-3d2d-4737-b437-1adaf1e24a6b" />
+  <Project Path="../SplitBill.Infrastructure/SplitBill.Infrastructure.csproj" />
   <Project Path="SplitBillApp.csproj">
     <Deploy Solution="Debug|*" />
   </Project>

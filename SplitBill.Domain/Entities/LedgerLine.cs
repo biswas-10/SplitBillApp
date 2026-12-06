@@ -55,4 +55,6 @@ public sealed class LedgerLine
             direction,
             validated.Amount);
     }
+
+    private LedgerLine() { }
 }

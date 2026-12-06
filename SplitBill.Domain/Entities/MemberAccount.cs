@@ -62,4 +62,8 @@ public sealed class MemberAccount
     {
         NetBalance = decimal.Round(NetBalance + signedAmount, 2, MidpointRounding.AwayFromZero);
     }
+
+#pragma warning disable CS8618
+    private MemberAccount() { }
+#pragma warning restore CS8618
 }
