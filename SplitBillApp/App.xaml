@@ -1,0 +1,26 @@
+﻿<?xml version = "1.0" encoding = "UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:converters="clr-namespace:SplitBillApp.Converters"
+             x:Class="SplitBillApp.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+                <ResourceDictionary Source="Resources/Styles/FintechColors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/FintechStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <converters:InvertedBoolConverter x:Key="InvertedBoolConverter" />
+            <converters:IsNotNullOrEmptyConverter x:Key="IsNotNullOrEmptyConverter" />
+            <converters:BalanceToSemanticColorConverter x:Key="BalanceToSemanticColorConverter" />
+            <converters:BalanceToBadgeBgConverter x:Key="BalanceToBadgeBgConverter" />
+            <converters:AccountStatusToBgConverter x:Key="AccountStatusToBgConverter" />
+            <converters:AccountStatusToTextColorConverter x:Key="AccountStatusToTextColorConverter" />
+            <converters:LedgerDirectionToColorConverter x:Key="LedgerDirectionToColorConverter" />
+            <converters:EntryStatusToBgConverter x:Key="EntryStatusToBgConverter" />
+            <converters:EntryStatusToTextColorConverter x:Key="EntryStatusToTextColorConverter" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="SplitBillApp.Views.RecordSettlementPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+    x:DataType="vm:RecordSettlementViewModel"
+    Title="Record Settlement">
+
+    <Grid RowDefinitions="*,Auto" Padding="16,8,16,12" RowSpacing="12">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="14">
+
+                <!-- RFC 7807 ProblemDetails Error Banner -->
+                <Border Style="{StaticResource ProblemDetailsBanner}"
+                        IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="{Binding ErrorTitle}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                            <Label Text="{Binding ErrorDetail}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="Dismiss"
+                                Command="{Binding DismissErrorCommand}"
+                                BackgroundColor="Transparent"
+                                TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Padding="4,0"
+                                HeightRequest="32" />
+                    </Grid>
+                </Border>
+
+                <!-- Settlement Parties & Amount Card -->
+                <Border Style="{StaticResource FintechCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Grid.Column="0"
+                                   Text="SETTLEMENT TRANSFER"
+                                   Style="{StaticResource SectionHeaderLabel}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding GroupName}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        </Grid>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Payer (Who Paid Cash/Transfer)" Style="{StaticResource BodyMutedLabel}" />
+                            <Picker Title="Select Payer"
+                                    ItemsSource="{Binding Members}"
+                                    ItemDisplayBinding="{Binding DisplayName}"
+                                    SelectedItem="{Binding SelectedPayer}"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Payee (Who Received)" Style="{StaticResource BodyMutedLabel}" />
+                            <Picker Title="Select Payee"
+                                    ItemsSource="{Binding Members}"
+                                    ItemDisplayBinding="{Binding DisplayName}"
+                                    SelectedItem="{Binding SelectedPayee}"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="{Binding Currency, StringFormat='Settlement Amount ({0})'}"
+                                   Style="{StaticResource BodyMutedLabel}" />
+                            <Entry Placeholder="0.00"
+                                   Keyboard="Numeric"
+                                   Text="{Binding AmountText}"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <!-- Quick-Fill Chip -->
+                        <Border IsVisible="{Binding HasQuickFillAmount}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoftLight}, Dark={StaticResource PrimarySoftDark}}"
+                                Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 999"
+                                Padding="14,8"
+                                HorizontalOptions="Start">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ApplyFullOwedAmountCommand}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding QuickFillChipText}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Visual Preview of Resulting Double-Entry Journal Posting -->
+                <Border Style="{StaticResource FintechCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="JOURNAL ENTRY PREVIEW"
+                               Style="{StaticResource SectionHeaderLabel}" />
+
+                        <!-- Credit Leg (Payer's debt reduces / balance moves positive) -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0"
+                                    Style="{StaticResource PillBadge}"
+                                    Padding="8,2"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource PositiveBgLight}, Dark={StaticResource PositiveBgDark}}">
+                                <Label Text="CR"
+                                       FontSize="11"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource PositiveTextLight}, Dark={StaticResource PositiveTextDark}}" />
+                            </Border>
+                            <Label Grid.Column="1"
+                                   Text="{Binding CreditPreviewAccount}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label Grid.Column="2"
+                                   Text="{Binding CreditPreviewAmount}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource PositiveTextLight}, Dark={StaticResource PositiveTextDark}}" />
+                        </Grid>
+
+                        <!-- Debit Leg (Payee's receivable reduces) -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Grid.Column="0"
+                                    Style="{StaticResource PillBadge}"
+                                    Padding="8,2"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource NegativeBgLight}, Dark={StaticResource NegativeBgDark}}">
+                                <Label Text="DR"
+                                       FontSize="11"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}" />
+                            </Border>
+                            <Label Grid.Column="1"
+                                   Text="{Binding DebitPreviewAccount}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label Grid.Column="2"
+                                   Text="{Binding DebitPreviewAmount}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}" />
+                        </Grid>
+
+                        <BoxView HeightRequest="1"
+                                 Color="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}" />
+
+                        <Label Text="{Binding ZeroSumPreviewLabel}"
+                               FontSize="11"
+                               FontAttributes="Italic"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Idempotency Key Audit Hint -->
+                <Label Text="{Binding IdempotencyKeyPreview}"
+                       FontSize="11"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Bottom Action Bar with Double-Tap Prevention -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Text="Cancel"
+                    Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                    Style="{StaticResource SecondaryButton}" />
+
+            <Grid Grid.Column="1">
+                <Button Text="Confirm Settlement"
+                        Command="{Binding SubmitSettlementCommand}"
+                        IsEnabled="{Binding CanSubmit}"
+                        Style="{StaticResource PrimaryButton}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource OnPrimary}"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center"
+                                   Margin="0,0,16,0" />
+            </Grid>
+        </Grid>
+
+    </Grid>
+</ContentPage>

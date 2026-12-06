@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="SplitBillApp.Views.GroupDetailPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+    x:DataType="vm:GroupDetailViewModel"
+    Title="{Binding GroupName}">
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16,8,16,12" RowSpacing="12">
+
+        <!-- Top Controls: ProblemDetails Error Banner + Segmented Switcher -->
+        <VerticalStackLayout Grid.Row="0" Spacing="10">
+
+            <Border Style="{StaticResource ProblemDetailsBanner}"
+                    IsVisible="{Binding HasError}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="{Binding ErrorTitle}"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                        <Label Text="{Binding ErrorDetail}"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1"
+                            Text="Dismiss"
+                            Command="{Binding DismissErrorCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            Padding="4,0"
+                            HeightRequest="32" />
+                </Grid>
+            </Border>
+
+            <!-- Group Header Strip -->
+            <Grid ColumnDefinitions="*,Auto">
+                <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                    <Label Text="{Binding GroupName}"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    <Border Style="{StaticResource PillBadge}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoftLight}, Dark={StaticResource PrimarySoftDark}}">
+                        <Label Text="{Binding Currency}"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                    </Border>
+                </HorizontalStackLayout>
+
+                <ActivityIndicator Grid.Column="1"
+                                   IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+            </Grid>
+
+            <!-- Segmented Tab Control -->
+            <Border BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="4">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <!-- Balances Segment -->
+                    <Border Grid.Column="0"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 9"
+                            Padding="0,10">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsBalancesTabSelected}" Value="True">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsBalancesTabSelected}" Value="False">
+                                <Setter Property="BackgroundColor" Value="Transparent" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="Balances" />
+                        </Border.GestureRecognizers>
+                        <Label Text="Balances"
+                               HorizontalTextAlignment="Center"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    </Border>
+
+                    <!-- Ledger Audit Feed Segment -->
+                    <Border Grid.Column="1"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 9"
+                            Padding="0,10">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsLedgerTabSelected}" Value="True">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsLedgerTabSelected}" Value="False">
+                                <Setter Property="BackgroundColor" Value="Transparent" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding SelectTabCommand}" CommandParameter="Ledger" />
+                        </Border.GestureRecognizers>
+                        <Label Text="Ledger Audit Feed"
+                               HorizontalTextAlignment="Center"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- TAB 1: Balances & Suggested Settlements -->
+        <RefreshView Grid.Row="1"
+                     IsVisible="{Binding IsBalancesTabSelected}"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     Command="{Binding RefreshCommand}">
+            <ScrollView>
+                <VerticalStackLayout Spacing="14">
+
+                    <!-- Suggested Settlements Banner -->
+                    <Border IsVisible="{Binding HasSuggestedSettlements}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoftLight}, Dark={StaticResource PrimarySoftDark}}"
+                            Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 16"
+                            Padding="16">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="SUGGESTED SETTLEMENTS"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="0.8"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding SuggestedSettlements}"
+                                                 Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SuggestedSettlementItem">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <Label Grid.Column="0"
+                                                   Text="{Binding Instruction}"
+                                                   FontSize="14"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding AmountDisplay}"
+                                                   FontSize="14"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="MEMBER LEDGER ACCOUNTS"
+                           Style="{StaticResource SectionHeaderLabel}"
+                           Margin="2,2,0,0" />
+
+                    <!-- MemberAccount Cards -->
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}"
+                                         Spacing="10">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MemberAccountItem">
+                                <Border Style="{StaticResource FintechCard}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                                            <HorizontalStackLayout Spacing="8">
+                                                <Label Text="{Binding DisplayName}"
+                                                       Style="{StaticResource CardTitleLabel}" />
+                                                <Border Style="{StaticResource PillBadge}"
+                                                        BackgroundColor="{Binding Status, Converter={StaticResource AccountStatusToBgConverter}}">
+                                                    <Label Text="{Binding StatusLabel}"
+                                                           FontSize="11"
+                                                           FontAttributes="Bold"
+                                                           TextColor="{Binding Status, Converter={StaticResource AccountStatusToTextColorConverter}}" />
+                                                </Border>
+                                            </HorizontalStackLayout>
+                                            <Label Text="Clearing Sub-Account"
+                                                   Style="{StaticResource BodyMutedLabel}" />
+                                        </VerticalStackLayout>
+
+                                        <Border Grid.Column="1"
+                                                Style="{StaticResource PillBadge}"
+                                                BackgroundColor="{Binding NetBalance, Converter={StaticResource BalanceToBadgeBgConverter}}">
+                                            <Label Text="{Binding NetBalanceDisplay}"
+                                                   FontSize="14"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{Binding NetBalance, Converter={StaticResource BalanceToSemanticColorConverter}}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+
+        <!-- TAB 2: Chronological Double-Entry Ledger Audit Feed -->
+        <RefreshView Grid.Row="1"
+                     IsVisible="{Binding IsLedgerTabSelected}"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding JournalEntries}"
+                            SelectionMode="None">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout VerticalOptions="Center"
+                                         HorizontalOptions="Center"
+                                         Spacing="8"
+                                         Padding="24,48">
+                        <Label Text="No Journal Entries Yet"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        <Label Text="Add an expense or record a settlement to generate immutable double-entry postings."
+                               Style="{StaticResource BodyMutedLabel}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:JournalEntryItemViewModel">
+                        <Border Style="{StaticResource FintechCard}">
+                            <VerticalStackLayout Spacing="10">
+
+                                <!-- Header Row: Title, Timestamp, Total -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Border Style="{StaticResource PillBadge}"
+                                                    Padding="8,2"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}">
+                                                <Label Text="{Binding EntryTypeBadge}"
+                                                       FontSize="10"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                            </Border>
+                                            <Border Style="{StaticResource PillBadge}"
+                                                    Padding="8,2"
+                                                    BackgroundColor="{Binding Status, Converter={StaticResource EntryStatusToBgConverter}}">
+                                                <Label Text="{Binding StatusBadge}"
+                                                       FontSize="10"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{Binding Status, Converter={StaticResource EntryStatusToTextColorConverter}}" />
+                                            </Border>
+                                        </HorizontalStackLayout>
+
+                                        <Label Text="{Binding Title}"
+                                               Style="{StaticResource CardTitleLabel}" />
+                                        <Label Text="{Binding TimestampDisplay}"
+                                               Style="{StaticResource BodyMutedLabel}" />
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="1"
+                                           Text="{Binding TotalAmountDisplay}"
+                                           Style="{StaticResource NumericAmountLabel}"
+                                           VerticalOptions="Start"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                </Grid>
+
+                                <!-- Expand / Collapse Tap Bar -->
+                                <Border BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 8"
+                                        Padding="10,7">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding ToggleExpandCommand}" />
+                                    </Border.GestureRecognizers>
+                                    <Label Text="{Binding ExpandToggleLabel}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                </Border>
+
+                                <!-- Expandable Double-Entry LedgerLine Breakdown -->
+                                <VerticalStackLayout IsVisible="{Binding IsExpanded}" Spacing="8" Margin="0,4,0,0">
+                                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Lines}" Spacing="6">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LedgerLineDisplay">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                    <Border Grid.Column="0"
+                                                            Style="{StaticResource PillBadge}"
+                                                            Padding="7,2"
+                                                            BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}">
+                                                        <Label Text="{Binding DirectionBadge}"
+                                                               FontSize="10"
+                                                               FontAttributes="Bold"
+                                                               TextColor="{Binding Direction, Converter={StaticResource LedgerDirectionToColorConverter}}" />
+                                                    </Border>
+                                                    <Label Grid.Column="1"
+                                                           Text="{Binding AccountName}"
+                                                           FontSize="13"
+                                                           VerticalOptions="Center"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                                    <Label Grid.Column="2"
+                                                           Text="{Binding FormattedAmount}"
+                                                           FontSize="13"
+                                                           FontAttributes="Bold"
+                                                           VerticalOptions="Center"
+                                                           TextColor="{Binding Direction, Converter={StaticResource LedgerDirectionToColorConverter}}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
+
+                                    <Label Text="{Binding ZeroSumProofLabel}"
+                                           FontSize="11"
+                                           FontAttributes="Italic"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                    <!-- Reverse Entry Action (Posted primary entries only) -->
+                                    <Button Text="Reverse Entry"
+                                            IsVisible="{Binding CanReverse}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupDetailViewModel}}, Path=ReverseEntryCommand}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource NegativeBgLight}, Dark={StaticResource NegativeBgDark}}"
+                                            TextColor="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}"
+                                            FontSize="13"
+                                            FontAttributes="Bold"
+                                            CornerRadius="10"
+                                            HeightRequest="38" />
+                                </VerticalStackLayout>
+
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Persistent Bottom Action Bar -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Text="Settle Up"
+                    Command="{Binding OpenRecordSettlementCommand}"
+                    Style="{StaticResource SecondaryButton}" />
+            <Button Grid.Column="1"
+                    Text="+ Add Expense"
+                    Command="{Binding OpenAddExpenseCommand}"
+                    Style="{StaticResource PrimaryButton}" />
+        </Grid>
+
+    </Grid>
+</ContentPage>

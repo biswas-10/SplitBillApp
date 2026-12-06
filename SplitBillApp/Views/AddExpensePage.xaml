@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="SplitBillApp.Views.AddExpensePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:SplitBillApp.Models"
+    xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+    x:DataType="vm:AddExpenseViewModel"
+    Title="Add Expense">
+
+    <Grid RowDefinitions="*,Auto" Padding="16,8,16,12" RowSpacing="12">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="14">
+
+                <!-- RFC 7807 ProblemDetails Error Banner -->
+                <Border Style="{StaticResource ProblemDetailsBanner}"
+                        IsVisible="{Binding HasError}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="{Binding ErrorTitle}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                            <Label Text="{Binding ErrorDetail}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="Dismiss"
+                                Command="{Binding DismissErrorCommand}"
+                                BackgroundColor="Transparent"
+                                TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                Padding="4,0"
+                                HeightRequest="32" />
+                    </Grid>
+                </Border>
+
+                <!-- Expense Details Card -->
+                <Border Style="{StaticResource FintechCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Grid.Column="0"
+                                   Text="EXPENSE DETAILS"
+                                   Style="{StaticResource SectionHeaderLabel}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding GroupName}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        </Grid>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Description / Title" Style="{StaticResource BodyMutedLabel}" />
+                            <Entry Placeholder="e.g., Phewa Lake Boating &amp; Lunch"
+                                   Text="{Binding Title}"
+                                   MaxLength="120"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <VerticalStackLayout Grid.Column="0" Spacing="4">
+                                <Label Text="{Binding Currency, StringFormat='Total Amount ({0})'}"
+                                       Style="{StaticResource BodyMutedLabel}" />
+                                <Entry Placeholder="0.00"
+                                       Keyboard="Numeric"
+                                       Text="{Binding TotalAmountText}"
+                                       FontAttributes="Bold"
+                                       FontSize="17"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="Paid By" Style="{StaticResource BodyMutedLabel}" />
+                                <Picker Title="Select Payer"
+                                        ItemsSource="{Binding Members}"
+                                        ItemDisplayBinding="{Binding DisplayName}"
+                                        SelectedItem="{Binding SelectedPayer}"
+                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Split Mode Selector -->
+                <Border BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="4">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                        <Border Grid.Column="0"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 9"
+                                Padding="0,10">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsEqualSplit}" Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsEqualSplit}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectSplitModeCommand}" CommandParameter="Equal" />
+                            </Border.GestureRecognizers>
+                            <Label Text="Equal Split"
+                                   HorizontalTextAlignment="Center"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </Border>
+
+                        <Border Grid.Column="1"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 9"
+                                Padding="0,10">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsExactSplit}" Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsExactSplit}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="Transparent" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SelectSplitModeCommand}" CommandParameter="Exact" />
+                            </Border.GestureRecognizers>
+                            <Label Text="Exact Amounts"
+                                   HorizontalTextAlignment="Center"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Deterministic Allocation Banner -->
+                <Border StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="12,10">
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsAllocationBalanced}" Value="True">
+                            <Setter Property="BackgroundColor"
+                                    Value="{AppThemeBinding Light={StaticResource PositiveBgLight}, Dark={StaticResource PositiveBgDark}}" />
+                            <Setter Property="Stroke"
+                                    Value="{AppThemeBinding Light={StaticResource PositiveTextLight}, Dark={StaticResource PositiveTextDark}}" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsAllocationBalanced}" Value="False">
+                            <Setter Property="BackgroundColor"
+                                    Value="{AppThemeBinding Light={StaticResource NegativeBgLight}, Dark={StaticResource NegativeBgDark}}" />
+                            <Setter Property="Stroke"
+                                    Value="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Label Text="{Binding AllocationSummaryText}"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                </Border>
+
+                <!-- Participating Members Checklist & Live Share Preview -->
+                <Label Text="PARTICIPATING MEMBERS"
+                       Style="{StaticResource SectionHeaderLabel}"
+                       Margin="2,2,0,0" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Participants}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExpenseParticipantItemViewModel">
+                            <Border Style="{StaticResource FintechCard}" Padding="12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <CheckBox Grid.Column="0"
+                                              IsChecked="{Binding IsSelected}"
+                                              Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                              VerticalOptions="Center" />
+
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Label Text="{Binding DisplayName}"
+                                                   FontSize="15"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                            <Border Style="{StaticResource PillBadge}"
+                                                    Padding="7,2"
+                                                    BackgroundColor="{Binding Status, Converter={StaticResource AccountStatusToBgConverter}}">
+                                                <Label Text="{Binding StatusLabel}"
+                                                       FontSize="10"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{Binding Status, Converter={StaticResource AccountStatusToTextColorConverter}}" />
+                                            </Border>
+                                        </HorizontalStackLayout>
+
+                                        <!-- Exact Amount Input (Visible in Exact Mode when checked) -->
+                                        <Entry Placeholder="Exact share (0.00)"
+                                               Keyboard="Numeric"
+                                               Text="{Binding ExactAmountText}"
+                                               IsVisible="{Binding IsExactMode}"
+                                               IsEnabled="{Binding IsSelected}"
+                                               FontSize="14"
+                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                    </VerticalStackLayout>
+
+                                    <Label Grid.Column="2"
+                                           Text="{Binding CalculatedShareDisplay}"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Idempotency Key Audit Hint -->
+                <Label Text="{Binding IdempotencyKeyPreview}"
+                       FontSize="11"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextMutedLight}, Dark={StaticResource TextMutedDark}}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Bottom Action Bar with Double-Tap Prevention -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Text="Cancel"
+                    Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding IsBusy, Converter={StaticResource InvertedBoolConverter}}"
+                    Style="{StaticResource SecondaryButton}" />
+
+            <Grid Grid.Column="1">
+                <Button Text="Post Expense to Ledger"
+                        Command="{Binding SubmitExpenseCommand}"
+                        IsEnabled="{Binding CanSubmit}"
+                        Style="{StaticResource PrimaryButton}" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource OnPrimary}"
+                                   HorizontalOptions="End"
+                                   VerticalOptions="Center"
+                                   Margin="0,0,16,0" />
+            </Grid>
+        </Grid>
+
+    </Grid>
+</ContentPage>

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="SplitBillApp.Views.GroupsOverviewPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+    x:DataType="vm:GroupsOverviewViewModel"
+    Title="SplitLedger">
+
+    <Grid RowDefinitions="Auto,*" Padding="16,8,16,0">
+
+        <!-- Header & Net Summary Section -->
+        <VerticalStackLayout Grid.Row="0" Spacing="12" Margin="0,0,0,12">
+
+            <!-- RFC 7807 ProblemDetails Error Banner -->
+            <Border Style="{StaticResource ProblemDetailsBanner}"
+                    IsVisible="{Binding HasError}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="{Binding ErrorTitle}"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                        <Label Text="{Binding ErrorDetail}"
+                               FontSize="12"
+                               TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1"
+                            Text="Dismiss"
+                            Command="{Binding DismissErrorCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            Padding="4,0"
+                            HeightRequest="32" />
+                </Grid>
+            </Border>
+
+            <!-- Hero Title -->
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                    <Label Text="Double-Entry Split Ledger"
+                           Style="{StaticResource BodyMutedLabel}" />
+                    <Label Text="Your Groups"
+                           Style="{StaticResource PageHeroTitle}" />
+                </VerticalStackLayout>
+                <ActivityIndicator Grid.Column="1"
+                                   IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                   VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Net Balance Summary Card (You are owed vs You owe) -->
+            <Border Style="{StaticResource FintechCard}" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,1,*" ColumnSpacing="14">
+                        <!-- You are owed -->
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="YOU ARE OWED"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="0.7"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                            <Label Text="{Binding PrimaryOwedDisplay}"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource PositiveTextLight}, Dark={StaticResource PositiveTextDark}}" />
+                        </VerticalStackLayout>
+
+                        <BoxView Grid.Column="1"
+                                 WidthRequest="1"
+                                 Color="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}" />
+
+                        <!-- You owe -->
+                        <VerticalStackLayout Grid.Column="2" Spacing="4">
+                            <Label Text="YOU OWE"
+                                   FontSize="11"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="0.7"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                            <Label Text="{Binding PrimaryYouOweDisplay}"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Multi-currency summary pill -->
+                    <Label Text="{Binding SecondaryCurrencyHint}"
+                           IsVisible="{Binding SecondaryCurrencyHint, Converter={StaticResource IsNotNullOrEmptyConverter}}"
+                           FontSize="12"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="ACTIVE EXPENSE GROUPS"
+                   Style="{StaticResource SectionHeaderLabel}"
+                   Margin="2,4,0,0" />
+        </VerticalStackLayout>
+
+        <!-- Groups List with Pull-to-Refresh & Empty State -->
+        <RefreshView Grid.Row="1"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding Groups}"
+                            SelectionMode="None">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.Footer>
+                    <!-- Bottom spacer so FAB never overlaps the last card -->
+                    <BoxView HeightRequest="88" Color="Transparent" />
+                </CollectionView.Footer>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout VerticalOptions="Center"
+                                         HorizontalOptions="Center"
+                                         Spacing="10"
+                                         Padding="24,48">
+                        <Label Text="No Expense Groups Yet"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        <Label Text="Create a group to track shared expenses and verify every split with double-entry ledger proofs."
+                               Style="{StaticResource BodyMutedLabel}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:GroupSummaryItem">
+                        <Border Style="{StaticResource FintechCard}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:GroupsOverviewViewModel}}, Path=OpenGroupCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <VerticalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{Binding Name}"
+                                               Style="{StaticResource CardTitleLabel}"
+                                               LineBreakMode="TailTruncation" />
+                                        <Border Style="{StaticResource PillBadge}"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoftLight}, Dark={StaticResource PrimarySoftDark}}">
+                                            <Label Text="{Binding Currency}"
+                                                   FontSize="11"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                                        </Border>
+                                    </HorizontalStackLayout>
+
+                                    <Label Text="{Binding MemberCountLabel}"
+                                           Style="{StaticResource BodyMutedLabel}" />
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Spacing="4"
+                                                     HorizontalOptions="End"
+                                                     VerticalOptions="Center">
+                                    <Label Text="{Binding PositionHint}"
+                                           FontSize="11"
+                                           HorizontalTextAlignment="End"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                    <Border Style="{StaticResource PillBadge}"
+                                            BackgroundColor="{Binding NetBalance, Converter={StaticResource BalanceToBadgeBgConverter}}">
+                                        <Label Text="{Binding BalanceLabel}"
+                                               FontSize="14"
+                                               FontAttributes="Bold"
+                                               TextColor="{Binding NetBalance, Converter={StaticResource BalanceToSemanticColorConverter}}" />
+                                    </Border>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Floating Action Button (FAB) -->
+        <Button Grid.Row="1"
+                Text="+ New Group"
+                Command="{Binding CreateNewGroupCommand}"
+                Style="{StaticResource PrimaryButton}"
+                HorizontalOptions="End"
+                VerticalOptions="End"
+                Margin="0,0,4,20"
+                Shadow="{Shadow Brush=#404F46E5, Offset='0,6', Radius='12'}" />
+    </Grid>
+</ContentPage>

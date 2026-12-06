@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Brand & Primary Accent (Indigo/Slate Fintech) -->
+    <Color x:Key="Primary">#4F46E5</Color>
+    <Color x:Key="PrimaryDark">#6366F1</Color>
+    <Color x:Key="PrimarySoftLight">#EEF2FF</Color>
+    <Color x:Key="PrimarySoftDark">#1E1B4B</Color>
+    <Color x:Key="OnPrimary">#FFFFFF</Color>
+
+    <!-- Surfaces & Backgrounds -->
+    <Color x:Key="PageBackgroundLight">#F8FAFC</Color>
+    <Color x:Key="PageBackgroundDark">#0B1120</Color>
+
+    <Color x:Key="CardBackgroundLight">#FFFFFF</Color>
+    <Color x:Key="CardBackgroundDark">#111827</Color>
+
+    <Color x:Key="SubtleSurfaceLight">#F1F5F9</Color>
+    <Color x:Key="SubtleSurfaceDark">#1E293B</Color>
+
+    <Color x:Key="CardBorderLight">#E2E8F0</Color>
+    <Color x:Key="CardBorderDark">#1F2937</Color>
+
+    <!-- Typography -->
+    <Color x:Key="TextPrimaryLight">#0F172A</Color>
+    <Color x:Key="TextPrimaryDark">#F8FAFC</Color>
+
+    <Color x:Key="TextSecondaryLight">#475569</Color>
+    <Color x:Key="TextSecondaryDark">#94A3B8</Color>
+
+    <Color x:Key="TextMutedLight">#94A3B8</Color>
+    <Color x:Key="TextMutedDark">#64748B</Color>
+
+    <!-- Semantic Ledger Colors -->
+    <!-- Positive / Owed to You (Emerald) -->
+    <Color x:Key="PositiveTextLight">#059669</Color>
+    <Color x:Key="PositiveTextDark">#34D399</Color>
+    <Color x:Key="PositiveBgLight">#ECFDF5</Color>
+    <Color x:Key="PositiveBgDark">#064E3B</Color>
+
+    <!-- Negative / You Owe (Coral Red) -->
+    <Color x:Key="NegativeTextLight">#E11D48</Color>
+    <Color x:Key="NegativeTextDark">#FB7185</Color>
+    <Color x:Key="NegativeBgLight">#FFF1F2</Color>
+    <Color x:Key="NegativeBgDark">#4C0519</Color>
+
+    <!-- Warning / Frozen Account (Amber) -->
+    <Color x:Key="WarningTextLight">#B45309</Color>
+    <Color x:Key="WarningTextDark">#FBBF24</Color>
+    <Color x:Key="WarningBgLight">#FFFBEB</Color>
+    <Color x:Key="WarningBgDark">#451A03</Color>
+
+    <!-- Error Banner (RFC 7807 ProblemDetails) -->
+    <Color x:Key="ErrorBgLight">#FEF2F2</Color>
+    <Color x:Key="ErrorBgDark">#450A0A</Color>
+    <Color x:Key="ErrorBorderLight">#FECACA</Color>
+    <Color x:Key="ErrorBorderDark">#991B1B</Color>
+    <Color x:Key="ErrorTextLight">#B91C1C</Color>
+    <Color x:Key="ErrorTextDark">#FCA5A5</Color>
+
+    <!-- Neutral / Settled -->
+    <Color x:Key="NeutralBgLight">#F1F5F9</Color>
+    <Color x:Key="NeutralBgDark">#1E293B</Color>
+</ResourceDictionary>
