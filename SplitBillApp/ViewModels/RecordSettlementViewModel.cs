@@ -1,272 +1,287 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using System.Windows.Input;
 using SplitBillApp.Models;
 using SplitBillApp.Services;
 
 namespace SplitBillApp.ViewModels;
 
-public partial class RecordSettlementViewModel : BaseViewModel, IQueryAttributable
+public sealed class RecordSettlementViewModel : BaseViewModel, IQueryAttributable
 {
-    private readonly ISplitLedgerApiService _apiService;
+    private readonly ISplitBillApiClient _apiClient;
+
+    // Preserved across failed network retries; rotated on success or form edits.
+    private string? _pendingIdempotencyKey;
+
     private Guid _groupId;
-    private Guid _pendingIdempotencyKey = Guid.NewGuid();
-    private IReadOnlyList<SuggestedSettlementDto> _suggestions = [];
+    private Guid? _initialFromId;
+    private Guid? _initialToId;
+    private string? _initialAmountText;
+
+    private MemberAccountDto? _fromAccount;
+    private MemberAccountDto? _toAccount;
+    private string _amountText = string.Empty;
+    private CurrencyCode _currency = CurrencyCode.NPR;
 
     public ObservableCollection<MemberAccountDto> Members { get; } = [];
+    public ObservableCollection<SuggestedSettlementDisplayItem> SuggestedSettlements { get; } = [];
 
-    [ObservableProperty]
-    private string _groupName = string.Empty;
-
-    [ObservableProperty]
-    private string _currency = "NPR";
-
-    [ObservableProperty]
-    private MemberAccountDto? _selectedPayer;
-
-    [ObservableProperty]
-    private MemberAccountDto? _selectedPayee;
-
-    [ObservableProperty]
-    private string _amountText = string.Empty;
-
-    [ObservableProperty]
-    private decimal _suggestedFullOwedAmount;
-
-    [ObservableProperty]
-    private string _quickFillChipText = "Settle Full Owed Amount";
-
-    [ObservableProperty]
-    private bool _hasQuickFillAmount;
-
-    [ObservableProperty]
-    private string _creditPreviewAccount = "—";
-
-    [ObservableProperty]
-    private string _debitPreviewAccount = "—";
-
-    [ObservableProperty]
-    private string _creditPreviewAmount = "0.00";
-
-    [ObservableProperty]
-    private string _debitPreviewAmount = "0.00";
-
-    [ObservableProperty]
-    private string _zeroSumPreviewLabel = "Balanced double-entry proof · Δ = 0.00";
-
-    [ObservableProperty]
-    private bool _canSubmit;
-
-    [ObservableProperty]
-    private string _idempotencyKeyPreview = string.Empty;
-
-    public RecordSettlementViewModel(ISplitLedgerApiService apiService)
+    public Guid GroupId
     {
-        _apiService = apiService;
-        RefreshIdempotencyPreview();
+        get => _groupId;
+        private set => SetProperty(ref _groupId, value);
+    }
+
+    public CurrencyCode Currency
+    {
+        get => _currency;
+        private set
+        {
+            if (SetProperty(ref _currency, value))
+            {
+                RaiseJournalPreviewChanged();
+            }
+        }
+    }
+
+    public MemberAccountDto? FromAccount
+    {
+        get => _fromAccount;
+        set
+        {
+            if (SetProperty(ref _fromAccount, value))
+            {
+                InvalidatePendingIdempotencyKey();
+                RaiseJournalPreviewChanged();
+            }
+        }
+    }
+
+    public MemberAccountDto? ToAccount
+    {
+        get => _toAccount;
+        set
+        {
+            if (SetProperty(ref _toAccount, value))
+            {
+                InvalidatePendingIdempotencyKey();
+                RaiseJournalPreviewChanged();
+            }
+        }
+    }
+
+    public string AmountText
+    {
+        get => _amountText;
+        set
+        {
+            if (SetProperty(ref _amountText, value))
+            {
+                InvalidatePendingIdempotencyKey();
+                RaiseJournalPreviewChanged();
+            }
+        }
+    }
+
+    // LEARN: Matches your MAUI Journal Preview Convention & SplitBill.Domain Settlement math:
+    // Payer (FromAccount) gets CR (+Amount) moving debt toward 0.00.
+    // Payee (ToAccount)   gets DR (-Amount) reducing receivable toward 0.00.
+    public string PayerJournalPreview
+    {
+        get
+        {
+            var amt = ParseAmount();
+            var name = FromAccount?.DisplayName ?? "Payer";
+            return $"{name}: CR +{Currency} {amt:F2}";
+        }
+    }
+
+    public string PayeeJournalPreview
+    {
+        get
+        {
+            var amt = ParseAmount();
+            var name = ToAccount?.DisplayName ?? "Payee";
+            return $"{name}: DR -{Currency} {amt:F2}";
+        }
+    }
+
+    public ICommand LoadCommand { get; }
+    public ICommand ApplySuggestedSettlementCommand { get; }
+    public ICommand SubmitSettlementCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public RecordSettlementViewModel(ISplitBillApiClient apiClient)
+    {
+        _apiClient = apiClient;
+        Title = "Record Settlement";
+
+        LoadCommand = new AsyncCommand(LoadGroupAsync);
+        ApplySuggestedSettlementCommand = new Command<SuggestedSettlementDisplayItem>(ApplySuggestedSettlement);
+        SubmitSettlementCommand = new AsyncCommand(SubmitSettlementAsync);
+        CancelCommand = new AsyncCommand(() => Shell.Current.GoToAsync(".."));
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (query.TryGetValue("GroupId", out var raw) && raw is Guid id)
+        if (query.TryGetValue("groupId", out var rawGroup) && Guid.TryParse(rawGroup?.ToString(), out var gid))
         {
-            _groupId = id;
+            GroupId = gid;
+        }
+
+        if (query.TryGetValue("fromAccountId", out var rawFrom) && Guid.TryParse(rawFrom?.ToString(), out var fid))
+        {
+            _initialFromId = fid;
+        }
+
+        if (query.TryGetValue("toAccountId", out var rawTo) && Guid.TryParse(rawTo?.ToString(), out var tid))
+        {
+            _initialToId = tid;
+        }
+
+        if (query.TryGetValue("amount", out var rawAmt) && rawAmt is not null)
+        {
+            _initialAmountText = rawAmt.ToString();
+        }
+
+        if (GroupId != Guid.Empty)
+        {
+            _ = LoadGroupAsync();
         }
     }
 
-    [RelayCommand]
-    public async Task LoadGroupDataAsync()
+    public Task LoadGroupAsync()
     {
-        if (_groupId == Guid.Empty || IsBusy) return;
-
-        try
+        if (GroupId == Guid.Empty)
         {
-            IsBusy = true;
-            DismissError();
+            return Task.CompletedTask;
+        }
 
-            var detail = await _apiService.GetGroupDetailAsync(_groupId);
-            GroupName = detail.Name;
+        return RunBusyAsync(async () =>
+        {
+            var detail = await _apiClient.GetGroupDetailAsync(GroupId);
             Currency = detail.Currency;
-            _suggestions = detail.SuggestedSettlements;
+
+            var namesById = detail.Members.ToDictionary(m => m.AccountId, m => m.DisplayName);
 
             Members.Clear();
             foreach (var member in detail.Members)
-                Members.Add(member);
-
-            var topSuggestion = _suggestions.FirstOrDefault();
-            if (topSuggestion is not null)
             {
-                SelectedPayer = Members.FirstOrDefault(m => m.AccountId == topSuggestion.FromAccountId);
-                SelectedPayee = Members.FirstOrDefault(m => m.AccountId == topSuggestion.ToAccountId);
+                Members.Add(member);
+            }
+
+            SuggestedSettlements.Clear();
+            foreach (var s in detail.SuggestedSettlements)
+            {
+                var fromName = namesById.TryGetValue(s.FromAccountId, out var fn) ? fn : "?";
+                var toName = namesById.TryGetValue(s.ToAccountId, out var tn) ? tn : "?";
+                SuggestedSettlements.Add(new SuggestedSettlementDisplayItem(
+                    s.FromAccountId, s.ToAccountId, fromName, toName, s.Amount, detail.Currency));
+            }
+
+            if (_initialFromId.HasValue)
+            {
+                FromAccount = Members.FirstOrDefault(m => m.AccountId == _initialFromId.Value);
             }
             else
             {
-                SelectedPayer = Members.OrderBy(m => m.NetBalance).FirstOrDefault();
-                SelectedPayee = Members.OrderByDescending(m => m.NetBalance).FirstOrDefault(m => m.AccountId != SelectedPayer?.AccountId);
+                FromAccount ??= Members.FirstOrDefault(m => m.NetBalance < 0m) ?? Members.FirstOrDefault();
             }
 
-            UpdateSettlementPreview();
-        }
-        catch (ApiProblemException ex)
-        {
-            SetProblemError(ex);
-        }
-        catch (Exception ex)
-        {
-            SetGenericError("Unable to Load Settlement Data", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            if (_initialToId.HasValue)
+            {
+                ToAccount = Members.FirstOrDefault(m => m.AccountId == _initialToId.Value);
+            }
+            else
+            {
+                ToAccount ??= Members.FirstOrDefault(m => m.NetBalance > 0m)
+                    ?? Members.FirstOrDefault(m => m.AccountId != FromAccount?.AccountId);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_initialAmountText))
+            {
+                AmountText = _initialAmountText;
+            }
+            else if (string.IsNullOrWhiteSpace(AmountText) && SuggestedSettlements.Count > 0)
+            {
+                ApplySuggestedSettlement(SuggestedSettlements[0]);
+            }
+
+            InvalidatePendingIdempotencyKey();
+        });
     }
 
-    [RelayCommand]
-    private void ApplyFullOwedAmount()
+    private void ApplySuggestedSettlement(SuggestedSettlementDisplayItem? suggestion)
     {
-        if (SuggestedFullOwedAmount <= 0m) return;
-        AmountText = SuggestedFullOwedAmount.ToString("0.00", CultureInfo.InvariantCulture);
+        if (suggestion is null)
+        {
+            return;
+        }
+
+        FromAccount = Members.FirstOrDefault(m => m.AccountId == suggestion.FromAccountId);
+        ToAccount = Members.FirstOrDefault(m => m.AccountId == suggestion.ToAccountId);
+        AmountText = suggestion.Amount.ToString("F2", CultureInfo.InvariantCulture);
     }
 
-    [RelayCommand]
+    private void InvalidatePendingIdempotencyKey() => _pendingIdempotencyKey = null;
+
+    private void RaiseJournalPreviewChanged()
+    {
+        OnPropertyChanged(nameof(PayerJournalPreview));
+        OnPropertyChanged(nameof(PayeeJournalPreview));
+    }
+
+    private decimal ParseAmount()
+    {
+        if (decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var inv))
+        {
+            return inv;
+        }
+
+        return decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var cur)
+            ? cur
+            : 0m;
+    }
+
     private async Task SubmitSettlementAsync()
     {
-        if (IsBusy || !CanSubmit || SelectedPayer is null || SelectedPayee is null) return;
-
-        if (!TryParseAmount(AmountText, out var amount) || amount <= 0m)
+        if (FromAccount is null || ToAccount is null)
         {
-            SetGenericError("Invalid Amount", "Settlement amount must be greater than zero.");
+            ErrorMessage = "Select both a payer and a payee.";
             return;
         }
 
-        try
+        if (FromAccount.AccountId == ToAccount.AccountId)
         {
-            IsBusy = true;
-            DismissError();
+            ErrorMessage = "Payer and payee must be two different accounts.";
+            return;
+        }
 
-            var request = new RecordSettlementRequest(
-                _groupId,
-                SelectedPayer.AccountId,
-                SelectedPayee.AccountId,
-                Math.Round(amount, 2, MidpointRounding.AwayFromZero));
+        var amount = ParseAmount();
+        if (amount <= 0m)
+        {
+            ErrorMessage = "Settlement amount must be greater than zero.";
+            return;
+        }
 
-            await _apiService.RecordSettlementAsync(request, _pendingIdempotencyKey);
+        var request = new RecordSettlementRequest(
+            GroupId,
+            FromAccount.AccountId,
+            ToAccount.AccountId,
+            amount);
 
-            _pendingIdempotencyKey = Guid.NewGuid();
-            RefreshIdempotencyPreview();
+        _pendingIdempotencyKey ??= Guid.NewGuid().ToString("N");
 
+        var succeeded = await RunBusyAsync(async () =>
+        {
+            await _apiClient.PostSettlementAsync(GroupId, request, _pendingIdempotencyKey);
+            _pendingIdempotencyKey = null;
             await Shell.Current.GoToAsync("..");
-        }
-        catch (ApiProblemException ex)
+        });
+
+        if (succeeded)
         {
-            SetProblemError(ex);
+            _pendingIdempotencyKey = null;
         }
-        catch (Exception ex)
-        {
-            SetGenericError("Settlement Failed", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    [RelayCommand]
-    private async Task CancelAsync()
-    {
-        await Shell.Current.GoToAsync("..");
-    }
-
-    partial void OnSelectedPayerChanged(MemberAccountDto? value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        UpdateQuickFillAmount();
-        UpdateSettlementPreview();
-    }
-
-    partial void OnSelectedPayeeChanged(MemberAccountDto? value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        UpdateQuickFillAmount();
-        UpdateSettlementPreview();
-    }
-
-    partial void OnAmountTextChanged(string value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        UpdateSettlementPreview();
-    }
-
-    private void ResetIdempotencyKeyOnEdit()
-    {
-        _pendingIdempotencyKey = Guid.NewGuid();
-        RefreshIdempotencyPreview();
-    }
-
-    private void RefreshIdempotencyPreview()
-    {
-        IdempotencyKeyPreview = $"Idempotency-Key: {_pendingIdempotencyKey:D}";
-    }
-
-    private void UpdateQuickFillAmount()
-    {
-        if (SelectedPayer is null || SelectedPayee is null || SelectedPayer.AccountId == SelectedPayee.AccountId)
-        {
-            SuggestedFullOwedAmount = 0m;
-            HasQuickFillAmount = false;
-            QuickFillChipText = "Settle Full Owed Amount";
-            return;
-        }
-
-        var exactSuggestion = _suggestions.FirstOrDefault(s =>
-            s.FromAccountId == SelectedPayer.AccountId && s.ToAccountId == SelectedPayee.AccountId);
-
-        decimal amount = exactSuggestion?.Amount ?? 0m;
-        if (amount <= 0m && SelectedPayer.NetBalance < 0m && SelectedPayee.NetBalance > 0m)
-        {
-            amount = Math.Round(Math.Min(Math.Abs(SelectedPayer.NetBalance), SelectedPayee.NetBalance), 2);
-        }
-        else if (amount <= 0m && SelectedPayer.NetBalance < 0m)
-        {
-            amount = Math.Round(Math.Abs(SelectedPayer.NetBalance), 2);
-        }
-
-        SuggestedFullOwedAmount = amount;
-        HasQuickFillAmount = amount > 0m;
-        QuickFillChipText = amount > 0m
-            ? $"Settle Full Owed Amount ({Currency} {amount:N2})"
-            : "Settle Full Owed Amount";
-    }
-
-    private void UpdateSettlementPreview()
-    {
-        CreditPreviewAccount = SelectedPayer?.DisplayName ?? "Select Payer";
-        DebitPreviewAccount = SelectedPayee?.DisplayName ?? "Select Payee";
-
-        bool validAmount = TryParseAmount(AmountText, out var amount) && amount > 0m;
-        decimal rounded = validAmount ? Math.Round(amount, 2, MidpointRounding.AwayFromZero) : 0m;
-
-        CreditPreviewAmount = $"+{Currency} {rounded:N2}";
-        DebitPreviewAmount = $"-{Currency} {rounded:N2}";
-        ZeroSumPreviewLabel = $"Balanced double-entry proof · CR {Currency} {rounded:N2} / DR {Currency} {rounded:N2} · Δ = 0.00";
-
-        bool distinctMembers = SelectedPayer is not null
-            && SelectedPayee is not null
-            && SelectedPayer.AccountId != SelectedPayee.AccountId;
-
-        CanSubmit = !IsBusy && distinctMembers && validAmount;
-    }
-
-    private static bool TryParseAmount(string? text, out decimal amount)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            amount = 0m;
-            return false;
-        }
-
-        return decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount)
-            || decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount);
     }
 }

@@ -15,6 +15,9 @@ public partial class GroupDetailPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.LoadGroupDetailAsync();
+        if (_viewModel.GroupId != Guid.Empty)
+        {
+            await _viewModel.LoadGroupAsync();
+        }
     }
 }

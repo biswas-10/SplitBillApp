@@ -1,80 +1,146 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Windows.Input;
 using SplitBillApp.Models;
 using SplitBillApp.Services;
-using System.Collections.ObjectModel;
-using System.Globalization;
 
 namespace SplitBillApp.ViewModels;
 
-public partial class AddExpenseViewModel : BaseViewModel, IQueryAttributable
+public sealed class AddExpenseViewModel : BaseViewModel, IQueryAttributable
 {
-    private readonly ISplitLedgerApiService _apiService;
+    private readonly ISplitBillApiClient _apiClient;
+
+    // LEARN: Idempotency-Key Lifecycle:
+    // 1. Created lazily on first Submit attempt for this form state.
+    // 2. Preserved if Submit fails (network drop/timeout) so Retry sends the EXACT same key.
+    // 3. Rotated (cleared to null) ONLY after a successful post OR when the user edits any form input.
+    private string? _pendingIdempotencyKey;
+
     private Guid _groupId;
-    private Guid _pendingIdempotencyKey = Guid.NewGuid();
+    private string _expenseTitle = string.Empty;
+    private string _totalAmountText = string.Empty;
+    private CurrencyCode _currency = CurrencyCode.NPR;
+    private MemberAccountDto? _paidByAccount;
+    private SplitMode _selectedSplitMode = SplitMode.Equal;
+    private decimal _exactAllocatedTotal;
+    private decimal _exactRemaining;
 
     public ObservableCollection<MemberAccountDto> Members { get; } = [];
     public ObservableCollection<ExpenseParticipantItemViewModel> Participants { get; } = [];
+    public IReadOnlyList<SplitMode> AvailableSplitModes { get; } = [SplitMode.Equal, SplitMode.Exact];
 
-    [ObservableProperty]
-    private string _groupName = string.Empty;
-
-    [ObservableProperty]
-    private string _currency = "NPR";
-
-    [ObservableProperty]
-    private string _title = string.Empty;
-
-    [ObservableProperty]
-    private string _totalAmountText = string.Empty;
-
-    [ObservableProperty]
-    private MemberAccountDto? _selectedPayer;
-
-    [ObservableProperty]
-    private bool _isEqualSplit = true;
-
-    [ObservableProperty]
-    private bool _isExactSplit;
-
-    [ObservableProperty]
-    private string _allocationSummaryText = "Enter an amount to preview deterministic shares.";
-
-    [ObservableProperty]
-    private bool _isAllocationBalanced = true;
-
-    [ObservableProperty]
-    private bool _canSubmit;
-
-    [ObservableProperty]
-    private string _idempotencyKeyPreview = string.Empty;
-
-    public AddExpenseViewModel(ISplitLedgerApiService apiService)
+    public Guid GroupId
     {
-        _apiService = apiService;
-        RefreshIdempotencyPreview();
+        get => _groupId;
+        private set => SetProperty(ref _groupId, value);
+    }
+
+    public string ExpenseTitle
+    {
+        get => _expenseTitle;
+        set
+        {
+            if (SetProperty(ref _expenseTitle, value))
+            {
+                InvalidatePendingIdempotencyKey();
+            }
+        }
+    }
+
+    public string TotalAmountText
+    {
+        get => _totalAmountText;
+        set
+        {
+            if (SetProperty(ref _totalAmountText, value))
+            {
+                InvalidatePendingIdempotencyKey();
+                RecalculatePreview();
+            }
+        }
+    }
+
+    public CurrencyCode Currency
+    {
+        get => _currency;
+        private set => SetProperty(ref _currency, value);
+    }
+
+    public MemberAccountDto? PaidByAccount
+    {
+        get => _paidByAccount;
+        set
+        {
+            if (SetProperty(ref _paidByAccount, value))
+            {
+                InvalidatePendingIdempotencyKey();
+            }
+        }
+    }
+
+    public SplitMode SelectedSplitMode
+    {
+        get => _selectedSplitMode;
+        set
+        {
+            if (SetProperty(ref _selectedSplitMode, value))
+            {
+                OnPropertyChanged(nameof(IsEqualMode));
+                OnPropertyChanged(nameof(IsExactMode));
+                InvalidatePendingIdempotencyKey();
+                RecalculatePreview();
+            }
+        }
+    }
+
+    public bool IsEqualMode => SelectedSplitMode == SplitMode.Equal;
+    public bool IsExactMode => SelectedSplitMode == SplitMode.Exact;
+
+    public decimal ExactAllocatedTotal
+    {
+        get => _exactAllocatedTotal;
+        private set => SetProperty(ref _exactAllocatedTotal, value);
+    }
+
+    public decimal ExactRemaining
+    {
+        get => _exactRemaining;
+        private set => SetProperty(ref _exactRemaining, value);
+    }
+
+    public ICommand LoadCommand { get; }
+    public ICommand SubmitExpenseCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public AddExpenseViewModel(ISplitBillApiClient apiClient)
+    {
+        _apiClient = apiClient;
+        Title = "Add Expense";
+
+        LoadCommand = new AsyncCommand(LoadGroupAsync);
+        SubmitExpenseCommand = new AsyncCommand(SubmitExpenseAsync);
+        CancelCommand = new AsyncCommand(() => Shell.Current.GoToAsync(".."));
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (query.TryGetValue("GroupId", out var raw) && raw is Guid id)
+        if (query.TryGetValue("groupId", out var raw) && Guid.TryParse(raw?.ToString(), out var parsed))
         {
-            _groupId = id;
+            GroupId = parsed;
+            _ = LoadGroupAsync();
         }
     }
 
-    [RelayCommand]
-    public async Task LoadMembersAsync()
+    public Task LoadGroupAsync()
     {
-        if (_groupId == Guid.Empty || IsBusy) return;
-
-        try
+        if (GroupId == Guid.Empty)
         {
-            IsBusy = true;
-            DismissError();
+            return Task.CompletedTask;
+        }
 
-            var detail = await _apiService.GetGroupDetailAsync(_groupId);
-            GroupName = detail.Name;
+        return RunBusyAsync(async () =>
+        {
+            var detail = await _apiClient.GetGroupDetailAsync(GroupId);
             Currency = detail.Currency;
 
             Members.Clear();
@@ -83,233 +149,152 @@ public partial class AddExpenseViewModel : BaseViewModel, IQueryAttributable
             foreach (var member in detail.Members)
             {
                 Members.Add(member);
-                Participants.Add(new ExpenseParticipantItemViewModel(member, detail.Currency, RecalculateShares));
+                Participants.Add(new ExpenseParticipantItemViewModel(member, OnParticipantInputChanged));
             }
 
-            SelectedPayer = Members.FirstOrDefault(m => m.IsCurrentUser) ?? Members.FirstOrDefault();
-            RecalculateShares();
-        }
-        catch (ApiProblemException ex)
-        {
-            SetProblemError(ex);
-        }
-        catch (Exception ex)
-        {
-            SetGenericError("Unable to Load Members", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            PaidByAccount = Members.FirstOrDefault(m => m.IsCurrentUser) ?? Members.FirstOrDefault();
+            InvalidatePendingIdempotencyKey();
+            RecalculatePreview();
+        });
     }
 
-    [RelayCommand]
-    private void SelectSplitMode(string mode)
+    private void OnParticipantInputChanged()
     {
-        IsEqualSplit = mode == "Equal";
-        IsExactSplit = mode == "Exact";
-
-        foreach (var p in Participants)
-        {
-            p.IsExactMode = IsExactSplit;
-            if (IsExactSplit && p.IsSelected && string.IsNullOrWhiteSpace(p.ExactAmountText) && p.CalculatedShare > 0)
-            {
-                p.ExactAmountText = p.CalculatedShare.ToString("0.00", CultureInfo.InvariantCulture);
-            }
-        }
-
-        RecalculateShares();
+        InvalidatePendingIdempotencyKey();
+        RecalculatePreview();
     }
 
-    [RelayCommand]
-    private async Task SubmitExpenseAsync()
-    {
-        if (IsBusy || !CanSubmit || SelectedPayer is null) return;
+    private void InvalidatePendingIdempotencyKey() => _pendingIdempotencyKey = null;
 
-        if (!TryParseAmount(TotalAmountText, out var totalAmount) || totalAmount <= 0m)
+    private void RecalculatePreview()
+    {
+        var total = ParseTotalAmount();
+
+        if (SelectedSplitMode == SplitMode.Equal)
         {
-            SetGenericError("Invalid Amount", "Please enter a positive expense total.");
-            return;
-        }
+            // LEARN: MUST match SplitCalculator.CalculateEqualAllocations on the backend 1:1!
+            // Sort included participants by AccountId ascending and split integer minor units
+            // with MidpointRounding.AwayFromZero so +0.01 remainder lands on the exact same person.
+            var includedOrdered = Participants
+                .Where(p => p.IsIncluded)
+                .OrderBy(p => p.AccountId)
+                .ToArray();
 
-        var allocations = Participants
-            .Where(p => p.IsSelected && p.CalculatedShare > 0m)
-            .Select(p => new ExpenseSplitAllocationRequest(p.AccountId, p.CalculatedShare))
-            .ToList();
-
-        if (allocations.Count == 0)
-        {
-            SetGenericError("No Participants", "Select at least one participating member.");
-            return;
-        }
-
-        try
-        {
-            IsBusy = true;
-            DismissError();
-
-            var request = new CreateExpenseRequest(
-                _groupId,
-                Title.Trim(),
-                totalAmount,
-                SelectedPayer.AccountId,
-                IsEqualSplit ? SplitMode.Equal : SplitMode.Exact,
-                allocations);
-
-            await _apiService.CreateExpenseAsync(request, _pendingIdempotencyKey);
-
-            // Reset key only after confirmed posting so retries reuse the same key
-            _pendingIdempotencyKey = Guid.NewGuid();
-            RefreshIdempotencyPreview();
-
-            await Shell.Current.GoToAsync("..");
-        }
-        catch (ApiProblemException ex)
-        {
-            SetProblemError(ex);
-        }
-        catch (Exception ex)
-        {
-            SetGenericError("Expense Posting Failed", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    [RelayCommand]
-    private async Task CancelAsync()
-    {
-        await Shell.Current.GoToAsync("..");
-    }
-
-    partial void OnTitleChanged(string value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        UpdateCanSubmit();
-    }
-
-    partial void OnTotalAmountTextChanged(string value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        RecalculateShares();
-    }
-
-    partial void OnSelectedPayerChanged(MemberAccountDto? value)
-    {
-        ResetIdempotencyKeyOnEdit();
-        UpdateCanSubmit();
-    }
-
-    private void ResetIdempotencyKeyOnEdit()
-    {
-        _pendingIdempotencyKey = Guid.NewGuid();
-        RefreshIdempotencyPreview();
-    }
-
-    private void RefreshIdempotencyPreview()
-    {
-        IdempotencyKeyPreview = $"Idempotency-Key: {_pendingIdempotencyKey:D}";
-    }
-
-    private void RecalculateShares()
-    {
-        if (!TryParseAmount(TotalAmountText, out var totalAmount) || totalAmount <= 0m)
-        {
             foreach (var p in Participants)
-                p.CalculatedShare = 0m;
-
-            AllocationSummaryText = $"Enter a positive total in {Currency} to preview split legs.";
-            IsAllocationBalanced = true;
-            UpdateCanSubmit();
-            return;
-        }
-
-        totalAmount = Math.Round(totalAmount, 2, MidpointRounding.AwayFromZero);
-        var activeParticipants = Participants.Where(p => p.IsSelected).ToList();
-
-        if (activeParticipants.Count == 0)
-        {
-            foreach (var p in Participants)
-                p.CalculatedShare = 0m;
-
-            AllocationSummaryText = "Select at least 1 participating member.";
-            IsAllocationBalanced = false;
-            UpdateCanSubmit();
-            return;
-        }
-
-        if (IsEqualSplit)
-        {
-            // Deterministic minor-unit (cent/paisa) remainder allocation
-            long totalMinor = (long)Math.Round(totalAmount * 100m, MidpointRounding.AwayFromZero);
-            int count = activeParticipants.Count;
-            long baseMinor = totalMinor / count;
-            long remainder = totalMinor % count;
-
-            for (int i = 0; i < count; i++)
             {
-                long shareMinor = baseMinor + (i < remainder ? 1 : 0);
-                activeParticipants[i].CalculatedShare = shareMinor / 100m;
+                p.PreviewAmount = 0.00m;
             }
 
-            foreach (var p in Participants.Where(p => !p.IsSelected))
-                p.CalculatedShare = 0m;
+            if (includedOrdered.Length > 0 && total > 0m)
+            {
+                var totalMinor = (long)decimal.Round(total * 100m, 0, MidpointRounding.AwayFromZero);
+                var count = includedOrdered.Length;
+                var baseMinor = totalMinor / count;
+                var remainder = totalMinor % count;
 
-            IsAllocationBalanced = true;
-            AllocationSummaryText = remainder == 0
-                ? $"Exact equal split · {count} × {Currency} {baseMinor / 100m:N2} = {Currency} {totalAmount:N2}"
-                : $"Deterministic remainder applied (+0.01 to first {remainder}) · Total = {Currency} {totalAmount:N2}";
+                for (var i = 0; i < count; i++)
+                {
+                    var shareMinor = baseMinor + (i < remainder ? 1L : 0L);
+                    includedOrdered[i].PreviewAmount = shareMinor / 100m;
+                }
+            }
+
+            ExactAllocatedTotal = total;
+            ExactRemaining = 0m;
         }
         else
         {
-            decimal allocated = 0m;
+            var allocated = Participants
+                .Where(p => p.IsIncluded)
+                .Sum(p => p.ParsedExactAmount);
+
             foreach (var p in Participants)
             {
-                if (!p.IsSelected)
-                {
-                    p.CalculatedShare = 0m;
-                    continue;
-                }
-
-                var parsed = TryParseAmount(p.ExactAmountText, out var exact) ? Math.Round(exact, 2, MidpointRounding.AwayFromZero) : 0m;
-                p.CalculatedShare = Math.Max(0m, parsed);
-                allocated += p.CalculatedShare;
+                p.PreviewAmount = p.IsIncluded ? p.ParsedExactAmount : 0m;
             }
 
-            decimal delta = totalAmount - allocated;
-            IsAllocationBalanced = Math.Abs(delta) <= 0.001m;
-
-            AllocationSummaryText = delta switch
-            {
-                > 0.001m => $"Remaining to allocate: {Currency} {delta:N2} (Allocated {Currency} {allocated:N2} / {Currency} {totalAmount:N2})",
-                < -0.001m => $"Over-allocated by {Currency} {Math.Abs(delta):N2} (Allocated {Currency} {allocated:N2} / {Currency} {totalAmount:N2})",
-                _ => $"Exact split balanced · {Currency} {allocated:N2} = {Currency} {totalAmount:N2}"
-            };
+            ExactAllocatedTotal = allocated;
+            ExactRemaining = total - allocated;
         }
-
-        UpdateCanSubmit();
     }
 
-    private void UpdateCanSubmit()
+    private decimal ParseTotalAmount()
     {
-        bool validAmount = TryParseAmount(TotalAmountText, out var total) && total > 0m;
-        bool hasTitle = !string.IsNullOrWhiteSpace(Title);
-        bool hasSelected = Participants.Any(p => p.IsSelected && p.CalculatedShare > 0m);
-
-        CanSubmit = !IsBusy && hasTitle && validAmount && SelectedPayer is not null && hasSelected && IsAllocationBalanced;
-    }
-
-    private static bool TryParseAmount(string? text, out decimal amount)
-    {
-        if (string.IsNullOrWhiteSpace(text))
+        if (decimal.TryParse(TotalAmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var inv))
         {
-            amount = 0m;
-            return false;
+            return inv;
         }
 
-        return decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount)
-            || decimal.TryParse(text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount);
+        return decimal.TryParse(TotalAmountText, NumberStyles.Number, CultureInfo.CurrentCulture, out var cur)
+            ? cur
+            : 0m;
+    }
+
+    private async Task SubmitExpenseAsync()
+    {
+        if (PaidByAccount is null)
+        {
+            ErrorMessage = "Select who paid for this expense.";
+            return;
+        }
+
+        var totalAmount = ParseTotalAmount();
+        if (totalAmount <= 0m)
+        {
+            ErrorMessage = "Total amount must be greater than zero.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(ExpenseTitle))
+        {
+            ErrorMessage = "Expense title is required.";
+            return;
+        }
+
+        var included = Participants.Where(p => p.IsIncluded).ToList();
+        if (included.Count == 0)
+        {
+            ErrorMessage = "Select at least one participant to split with.";
+            return;
+        }
+
+        List<ExpenseSplitAllocationRequest> allocations;
+        if (SelectedSplitMode == SplitMode.Equal)
+        {
+            // Send canonical AccountId order alongside preview amounts; server remains authoritative.
+            allocations = included
+                .OrderBy(p => p.AccountId)
+                .Select(p => new ExpenseSplitAllocationRequest(p.AccountId, p.PreviewAmount))
+                .ToList();
+        }
+        else
+        {
+            allocations = included
+                .Select(p => new ExpenseSplitAllocationRequest(p.AccountId, p.ParsedExactAmount))
+                .ToList();
+        }
+
+        var request = new CreateExpenseRequest(
+            GroupId,
+            ExpenseTitle.Trim(),
+            totalAmount,
+            PaidByAccount.AccountId,
+            SelectedSplitMode,
+            allocations);
+
+        // Generate key once per attempt session; keep it if the network call fails!
+        _pendingIdempotencyKey ??= Guid.NewGuid().ToString("N");
+
+        var succeeded = await RunBusyAsync(async () =>
+        {
+            await _apiClient.PostExpenseAsync(GroupId, request, _pendingIdempotencyKey);
+            _pendingIdempotencyKey = null;
+            await Shell.Current.GoToAsync("..");
+        });
+
+        if (succeeded)
+        {
+            _pendingIdempotencyKey = null;
+        }
     }
 }

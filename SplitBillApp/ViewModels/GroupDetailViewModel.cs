@@ -1,205 +1,243 @@
-﻿
-using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using System.Collections.ObjectModel;
+using System.Windows.Input;
 using SplitBillApp.Models;
 using SplitBillApp.Services;
 
 namespace SplitBillApp.ViewModels;
 
-public sealed record MemberAccountItem(
-    Guid AccountId,
-    string DisplayName,
-    AccountStatus Status,
-    decimal NetBalance,
-    string Currency,
-    bool IsCurrentUser)
-{
-    public string StatusLabel => Status == AccountStatus.Frozen ? "Frozen" : "Active";
-    public string NetBalanceDisplay => NetBalance switch
-    {
-        > 0.009m => $"+{Currency} {NetBalance:N2}",
-        < -0.009m => $"-{Currency} {Math.Abs(NetBalance):N2}",
-        _ => $"{Currency} 0.00"
-    };
-}
-
-public sealed record SuggestedSettlementItem(
+public sealed record SuggestedSettlementDisplayItem(
     Guid FromAccountId,
-    string FromName,
     Guid ToAccountId,
+    string FromName,
     string ToName,
     decimal Amount,
-    string Currency)
+    CurrencyCode Currency)
 {
-    public string Instruction => $"{FromName} pays {ToName}";
-    public string AmountDisplay => $"{Currency} {Amount:N2}";
+    public string SummaryText => $"{FromName} pays {ToName}: {Currency} {Amount:F2}";
 }
 
-public partial class GroupDetailViewModel : BaseViewModel, IQueryAttributable
+public sealed class GroupDetailViewModel : BaseViewModel, IQueryAttributable
 {
-    private readonly ISplitLedgerApiService _apiService;
-    private Guid _groupId;
+    private readonly ISplitBillApiClient _apiClient;
 
-    public ObservableCollection<MemberAccountItem> Members { get; } = [];
-    public ObservableCollection<SuggestedSettlementItem> SuggestedSettlements { get; } = [];
+    // LEARN: Per-entry reversal idempotency keys ensure that if reversing a specific entry
+    // fails mid-network, retrying that exact reversal reuses the same Idempotency-Key.
+    private readonly Dictionary<Guid, string> _pendingReversalKeys = [];
+
+    private Guid _groupId;
+    private ExpenseGroupDetailDto? _group;
+    private string _newMemberName = string.Empty;
+    private bool _isRefreshing;
+
+    public ObservableCollection<MemberAccountDto> Members { get; } = [];
+    public ObservableCollection<SuggestedSettlementDisplayItem> SuggestedSettlements { get; } = [];
     public ObservableCollection<JournalEntryItemViewModel> JournalEntries { get; } = [];
 
-    [ObservableProperty]
-    private string _groupName = "Loading...";
-
-    [ObservableProperty]
-    private string _currency = "NPR";
-
-    [ObservableProperty]
-    private bool _isBalancesTabSelected = true;
-
-    [ObservableProperty]
-    private bool _isLedgerTabSelected;
-
-    [ObservableProperty]
-    private bool _hasSuggestedSettlements;
-
-    public GroupDetailViewModel(ISplitLedgerApiService apiService)
+    public Guid GroupId
     {
-        _apiService = apiService;
+        get => _groupId;
+        private set => SetProperty(ref _groupId, value);
+    }
+
+    public ExpenseGroupDetailDto? Group
+    {
+        get => _group;
+        private set
+        {
+            if (SetProperty(ref _group, value))
+            {
+                OnPropertyChanged(nameof(GroupName));
+                OnPropertyChanged(nameof(Currency));
+                OnPropertyChanged(nameof(GroupStatus));
+                OnPropertyChanged(nameof(IsArchived));
+                OnPropertyChanged(nameof(IsActive));
+            }
+        }
+    }
+
+    public string GroupName => Group?.Name ?? string.Empty;
+    public CurrencyCode Currency => Group?.Currency ?? CurrencyCode.NPR;
+    public GroupStatus GroupStatus => Group?.Status ?? GroupStatus.Active;
+    public bool IsArchived => Group?.Status == GroupStatus.Archived;
+    public bool IsActive => Group is not null && Group.Status == GroupStatus.Active;
+
+    public string NewMemberName
+    {
+        get => _newMemberName;
+        set => SetProperty(ref _newMemberName, value);
+    }
+
+    public bool IsRefreshing
+    {
+        get => _isRefreshing;
+        set => SetProperty(ref _isRefreshing, value);
+    }
+
+    public ICommand LoadCommand { get; }
+    public ICommand RefreshCommand { get; }
+    public ICommand AddMemberCommand { get; }
+    public ICommand ToggleFreezeMemberCommand { get; }
+    public ICommand ArchiveGroupCommand { get; }
+    public ICommand GoToAddExpenseCommand { get; }
+    public ICommand GoToRecordSettlementCommand { get; }
+    public ICommand QuickSettleCommand { get; }
+    public ICommand ReverseEntryCommand { get; }
+
+    public GroupDetailViewModel(ISplitBillApiClient apiClient)
+    {
+        _apiClient = apiClient;
+        Title = "Group Detail";
+
+        LoadCommand = new AsyncCommand(LoadGroupAsync);
+        RefreshCommand = new AsyncCommand(RefreshAsync);
+        AddMemberCommand = new AsyncCommand(AddMemberAsync);
+        ToggleFreezeMemberCommand = new AsyncCommand<MemberAccountDto>(ToggleFreezeMemberAsync);
+        ArchiveGroupCommand = new AsyncCommand(ArchiveGroupAsync);
+        GoToAddExpenseCommand = new AsyncCommand(() =>
+            Shell.Current.GoToAsync($"AddExpensePage?groupId={GroupId}"));
+        GoToRecordSettlementCommand = new AsyncCommand(() =>
+            Shell.Current.GoToAsync($"RecordSettlementPage?groupId={GroupId}"));
+        QuickSettleCommand = new AsyncCommand<SuggestedSettlementDisplayItem>(QuickSettleAsync);
+        ReverseEntryCommand = new AsyncCommand<JournalEntryItemViewModel>(ReverseEntryAsync);
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (query.TryGetValue("GroupId", out var raw) && raw is Guid id)
+        if (query.TryGetValue("groupId", out var raw) && Guid.TryParse(raw?.ToString(), out var parsed))
         {
-            _groupId = id;
+            GroupId = parsed;
+            _ = LoadGroupAsync();
         }
     }
 
-    [RelayCommand]
-    public async Task LoadGroupDetailAsync()
+    public Task LoadGroupAsync()
     {
-        if (_groupId == Guid.Empty || IsBusy) return;
+        if (GroupId == Guid.Empty)
+        {
+            return Task.CompletedTask;
+        }
 
+        return RunBusyAsync(LoadGroupCoreAsync);
+    }
+
+    private async Task LoadGroupCoreAsync()
+    {
+        var detail = await _apiClient.GetGroupDetailAsync(GroupId);
+        var journal = await _apiClient.GetJournalAsync(GroupId);
+
+        Group = detail;
+        Title = detail.Name;
+
+        var namesById = detail.Members.ToDictionary(m => m.AccountId, m => m.DisplayName);
+
+        Members.Clear();
+        foreach (var member in detail.Members)
+        {
+            Members.Add(member);
+        }
+
+        SuggestedSettlements.Clear();
+        foreach (var s in detail.SuggestedSettlements)
+        {
+            var fromName = namesById.TryGetValue(s.FromAccountId, out var fn) ? fn : "?";
+            var toName = namesById.TryGetValue(s.ToAccountId, out var tn) ? tn : "?";
+            SuggestedSettlements.Add(new SuggestedSettlementDisplayItem(
+                s.FromAccountId, s.ToAccountId, fromName, toName, s.Amount, detail.Currency));
+        }
+
+        JournalEntries.Clear();
+        foreach (var entry in journal)
+        {
+            JournalEntries.Add(new JournalEntryItemViewModel(entry, detail.Currency, namesById));
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        IsRefreshing = true;
         try
         {
-            IsBusy = true;
-            DismissError();
-
-            var detail = await _apiService.GetGroupDetailAsync(_groupId);
-
-            GroupName = detail.Name;
-            Currency = detail.Currency;
-
-            Members.Clear();
-            foreach (var m in detail.Members)
-            {
-                Members.Add(new MemberAccountItem(
-                    m.AccountId,
-                    m.DisplayName,
-                    m.Status,
-                    m.NetBalance,
-                    detail.Currency,
-                    m.IsCurrentUser));
-            }
-
-            SuggestedSettlements.Clear();
-            foreach (var s in detail.SuggestedSettlements)
-            {
-                SuggestedSettlements.Add(new SuggestedSettlementItem(
-                    s.FromAccountId,
-                    s.FromName,
-                    s.ToAccountId,
-                    s.ToName,
-                    s.Amount,
-                    s.Currency));
-            }
-            HasSuggestedSettlements = SuggestedSettlements.Count > 0;
-
-            JournalEntries.Clear();
-            foreach (var e in detail.JournalEntries)
-            {
-                JournalEntries.Add(new JournalEntryItemViewModel(e));
-            }
-        }
-        catch (ApiProblemException ex)
-        {
-            SetProblemError(ex);
-        }
-        catch (Exception ex)
-        {
-            SetGenericError("Unable to Load Group Details", ex.Message);
+            await LoadGroupAsync();
         }
         finally
         {
-            IsBusy = false;
             IsRefreshing = false;
         }
     }
 
-    [RelayCommand]
-    private async Task RefreshAsync()
+    private Task AddMemberAsync() => RunBusyAsync(async () =>
     {
-        IsRefreshing = true;
-        await LoadGroupDetailAsync();
+        if (string.IsNullOrWhiteSpace(NewMemberName))
+        {
+            ErrorMessage = "Enter a member display name.";
+            return;
+        }
+
+        await _apiClient.AddMemberAsync(GroupId, new AddMemberRequest(NewMemberName.Trim()));
+        NewMemberName = string.Empty;
+        await LoadGroupCoreAsync();
+    });
+
+    private Task ToggleFreezeMemberAsync(MemberAccountDto? member) => RunBusyAsync(async () =>
+    {
+        if (member is null)
+        {
+            return;
+        }
+
+        if (member.Status == AccountStatus.Active)
+        {
+            await _apiClient.FreezeMemberAsync(GroupId, member.AccountId);
+        }
+        else
+        {
+            await _apiClient.UnfreezeMemberAsync(GroupId, member.AccountId);
+        }
+
+        await LoadGroupCoreAsync();
+    });
+
+    private Task ArchiveGroupAsync() => RunBusyAsync(async () =>
+    {
+        await _apiClient.ArchiveGroupAsync(GroupId);
+        await LoadGroupCoreAsync();
+    });
+
+    private Task QuickSettleAsync(SuggestedSettlementDisplayItem? suggestion)
+    {
+        if (suggestion is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Shell.Current.GoToAsync(
+            $"RecordSettlementPage?groupId={GroupId}&fromAccountId={suggestion.FromAccountId}&toAccountId={suggestion.ToAccountId}&amount={suggestion.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
     }
 
-    [RelayCommand]
-    private void SelectTab(string tabName)
+    private async Task ReverseEntryAsync(JournalEntryItemViewModel? item)
     {
-        IsBalancesTabSelected = tabName == "Balances";
-        IsLedgerTabSelected = tabName == "Ledger";
-    }
-
-    [RelayCommand]
-    private async Task ReverseEntryAsync(JournalEntryItemViewModel? entry)
-    {
-        if (entry is null || !entry.CanReverse || IsBusy) return;
-
-        bool confirmed = await Shell.Current.DisplayAlertAsync(
-            "Reverse Journal Entry?",
-            $"This will post an offsetting reversal entry for '{entry.Title}' ({entry.TotalAmountDisplay}). Ledger history remains immutable.",
-            "Post Reversal",
-            "Cancel");
-
-        if (!confirmed) return;
-
-        try
+        if (item is null || !item.CanReverse)
         {
-            IsBusy = true;
-            DismissError();
-
-            var idempotencyKey = Guid.NewGuid();
-            await _apiService.ReverseJournalEntryAsync(_groupId, entry.EntryId, idempotencyKey);
-
-            // Reload full group state so member balances, settlements, and audit feed update atomically
-            IsBusy = false;
-            await LoadGroupDetailAsync();
+            return;
         }
-        catch (ApiProblemException ex)
+
+        if (!_pendingReversalKeys.TryGetValue(item.JournalEntryId, out var idempotencyKey))
         {
-            SetProblemError(ex);
+            idempotencyKey = Guid.NewGuid().ToString("N");
+            _pendingReversalKeys[item.JournalEntryId] = idempotencyKey;
         }
-        catch (Exception ex)
-        {
-            SetGenericError("Reversal Failed", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
 
-    [RelayCommand]
-    private async Task OpenAddExpenseAsync()
-    {
-        await Shell.Current.GoToAsync(
-            nameof(Views.AddExpensePage),
-            new Dictionary<string, object> { ["GroupId"] = _groupId });
-    }
+        var succeeded = await RunBusyAsync(async () =>
+        {
+            await _apiClient.ReverseJournalEntryAsync(GroupId, item.JournalEntryId, idempotencyKey);
+            _pendingReversalKeys.Remove(item.JournalEntryId);
+            await LoadGroupCoreAsync();
+        });
 
-    [RelayCommand]
-    private async Task OpenRecordSettlementAsync()
-    {
-        await Shell.Current.GoToAsync(
-            nameof(Views.RecordSettlementPage),
-            new Dictionary<string, object> { ["GroupId"] = _groupId });
+        // If the server already marked it reversed (e.g., from another device), clear stale key & refresh
+        if (!succeeded && HasError && ErrorMessage?.Contains("already been reversed", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            _pendingReversalKeys.Remove(item.JournalEntryId);
+        }
     }
 }

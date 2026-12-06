@@ -1,63 +1,77 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Globalization;
 using SplitBillApp.Models;
 
 namespace SplitBillApp.ViewModels;
 
-public partial class ExpenseParticipantItemViewModel : ObservableObject
+public sealed class ExpenseParticipantItemViewModel : BaseViewModel
 {
-    private readonly Action _onChanged;
+    private readonly Action _onInputChanged;
+    private bool _isIncluded;
+    private decimal _previewAmount;
+    private string _exactAmountText = "0.00";
 
     public Guid AccountId { get; }
     public string DisplayName { get; }
+    public bool IsCurrentUser { get; }
+    public CurrencyCode Currency { get; }
     public AccountStatus Status { get; }
-    public string Currency { get; }
-    public string StatusLabel => Status == AccountStatus.Frozen ? "Frozen" : "Active";
+    public bool IsFrozen => Status == AccountStatus.Frozen;
 
-    [ObservableProperty]
-    private bool _isSelected = true;
-
-    [ObservableProperty]
-    private bool _isExactMode;
-
-    [ObservableProperty]
-    private string _exactAmountText = string.Empty;
-
-    [ObservableProperty]
-    private decimal _calculatedShare;
-
-    public string CalculatedShareDisplay => IsSelected
-        ? $"{Currency} {CalculatedShare:N2}"
-        : $"{Currency} 0.00";
-
-    public ExpenseParticipantItemViewModel(
-        MemberAccountDto member,
-        string currency,
-        Action onChanged)
+    public bool IsIncluded
     {
+        get => _isIncluded;
+        set
+        {
+            if (SetProperty(ref _isIncluded, value))
+            {
+                _onInputChanged();
+            }
+        }
+    }
+
+    public decimal PreviewAmount
+    {
+        get => _previewAmount;
+        internal set
+        {
+            if (SetProperty(ref _previewAmount, value))
+            {
+                OnPropertyChanged(nameof(FormattedPreviewAmount));
+            }
+        }
+    }
+
+    public string FormattedPreviewAmount => $"{Currency} {PreviewAmount:F2}";
+
+    public string ExactAmountText
+    {
+        get => _exactAmountText;
+        set
+        {
+            if (SetProperty(ref _exactAmountText, value))
+            {
+                OnPropertyChanged(nameof(ParsedExactAmount));
+                _onInputChanged();
+            }
+        }
+    }
+
+    public decimal ParsedExactAmount
+        => decimal.TryParse(ExactAmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed
+            : 0m;
+
+    public ExpenseParticipantItemViewModel(MemberAccountDto member, Action onInputChanged)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(onInputChanged);
+
         AccountId = member.AccountId;
         DisplayName = member.DisplayName;
+        IsCurrentUser = member.IsCurrentUser;
+        Currency = member.Currency;
         Status = member.Status;
-        Currency = currency;
-        _onChanged = onChanged;
-    }
-
-    partial void OnIsSelectedChanged(bool value)
-    {
-        if (!value)
-            CalculatedShare = 0m;
-
-        OnPropertyChanged(nameof(CalculatedShareDisplay));
-        _onChanged();
-    }
-
-    partial void OnExactAmountTextChanged(string value)
-    {
-        if (IsExactMode)
-            _onChanged();
-    }
-
-    partial void OnCalculatedShareChanged(decimal value)
-    {
-        OnPropertyChanged(nameof(CalculatedShareDisplay));
+        _isIncluded = member.Status == AccountStatus.Active;
+        _onInputChanged = onInputChanged;
     }
 }

@@ -1,170 +1,90 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<ContentPage
-    x:Class="SplitBillApp.Views.CreateGroupPage"
-    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
-    x:DataType="vm:CreateGroupViewModel"
-    Shell.PresentationMode="ModalAnimated"
-    Title="Create Group">
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             x:Class="SplitBillApp.Views.CreateGroupPage"
+             x:Name="CreateGroupRoot"
+             x:DataType="vm:CreateGroupViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
 
-    <Grid RowDefinitions="*,Auto" Padding="16,12" RowSpacing="12">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
 
-        <ScrollView Grid.Row="0">
-            <VerticalStackLayout Spacing="14">
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="#FEF2F2"
+                    Stroke="#FCA5A5"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
 
-                <!-- Modal Header -->
-                <Grid ColumnDefinitions="*,Auto">
-                    <VerticalStackLayout Grid.Column="0" Spacing="2">
-                        <Label Text="New Ledger Workspace"
-                               Style="{StaticResource BodyMutedLabel}" />
-                        <Label Text="Create Expense Group"
-                               Style="{StaticResource PageHeroTitle}" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="Close"
-                            Command="{Binding CancelCommand}"
-                            BackgroundColor="Transparent"
-                            TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
-                            FontAttributes="Bold" />
-                </Grid>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
 
-                <!-- RFC 7807 ProblemDetails Error Banner -->
-                <Border Style="{StaticResource ProblemDetailsBanner}"
-                        IsVisible="{Binding HasError}">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <VerticalStackLayout Grid.Column="0" Spacing="2">
-                            <Label Text="{Binding ErrorTitle}"
-                                   FontSize="14"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
-                            <Label Text="{Binding ErrorDetail}"
-                                   FontSize="12"
-                                   TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}" />
-                        </VerticalStackLayout>
-                        <Button Grid.Column="1"
-                                Text="Dismiss"
-                                Command="{Binding DismissErrorCommand}"
-                                BackgroundColor="Transparent"
-                                TextColor="{AppThemeBinding Light={StaticResource ErrorTextLight}, Dark={StaticResource ErrorTextDark}}"
-                                FontSize="12"
-                                FontAttributes="Bold"
-                                Padding="4,0"
-                                HeightRequest="32" />
-                    </Grid>
-                </Border>
+            <Label Text="Group Name" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="e.g., Pokhara Weekend Trip" Text="{Binding GroupName}" BackgroundColor="White" />
 
-                <!-- Group Name & Currency -->
-                <Border Style="{StaticResource FintechCard}">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="GROUP CONFIGURATION"
-                               Style="{StaticResource SectionHeaderLabel}" />
+            <Label Text="Your Display Name" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="You" Text="{Binding CurrentUserDisplayName}" BackgroundColor="White" />
 
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Group Name" Style="{StaticResource BodyMutedLabel}" />
-                            <Entry Placeholder="e.g., Mustang Trek 2025"
-                                   Text="{Binding GroupName}"
-                                   MaxLength="80"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                        </VerticalStackLayout>
+            <Label Text="Currency" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding AvailableCurrencies}"
+                    SelectedItem="{Binding SelectedCurrency}"
+                    BackgroundColor="White" />
 
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Default Ledger Currency" Style="{StaticResource BodyMutedLabel}" />
-                            <Picker Title="Select Currency"
-                                    ItemsSource="{Binding AvailableCurrencies}"
-                                    SelectedItem="{Binding SelectedCurrency}"
-                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                        </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
+            <Label Text="Add Initial Members" FontAttributes="Bold" TextColor="#1E293B" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Member name (e.g., Bob)"
+                       Text="{Binding NewMemberName}"
+                       BackgroundColor="White" />
+                <Button Grid.Column="1"
+                        Text="Add"
+                        Command="{Binding AddMemberNameCommand}"
+                        BackgroundColor="#0F766E"
+                        TextColor="White"
+                        CornerRadius="8" />
+            </Grid>
 
-                <!-- Dynamic Initial Member List -->
-                <Border Style="{StaticResource FintechCard}">
-                    <VerticalStackLayout Spacing="12">
-                        <Label Text="INITIAL MEMBERS"
-                               Style="{StaticResource SectionHeaderLabel}" />
-
-                        <!-- Creator Auto-Included Row -->
-                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}"
-                                StrokeThickness="0"
-                                StrokeShape="RoundRectangle 10"
-                                Padding="12,10">
+            <CollectionView ItemsSource="{Binding MemberNames}" HeightRequest="180">
+                <CollectionView.EmptyView>
+                    <Label Text="No extra members added yet." FontSize="12" TextColor="#64748B" Padding="4" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Border Margin="0,0,0,6" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 8" Padding="10,6">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Label Grid.Column="0"
-                                       Text="You (Aarav)"
-                                       FontSize="14"
-                                       FontAttributes="Bold"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Grid.Column="1"
-                                       Text="Owner · Active"
-                                       FontSize="12"
-                                       FontAttributes="Bold"
-                                       TextColor="{AppThemeBinding Light={StaticResource PositiveTextLight}, Dark={StaticResource PositiveTextDark}}" />
+                                <Label Grid.Column="0" Text="{Binding .}" VerticalOptions="Center" TextColor="#0F172A" />
+                                <Button Grid.Column="1"
+                                        x:DataType="{x:Null}"
+                                        Text="Remove"
+                                        FontSize="12"
+                                        BackgroundColor="#FEE2E2"
+                                        TextColor="#B91C1C"
+                                        Command="{Binding BindingContext.RemoveMemberNameCommand, Source={x:Reference CreateGroupRoot}}"
+                                        CommandParameter="{Binding .}" />
                             </Grid>
                         </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
 
-                        <!-- Add Member Input Row -->
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <Entry Grid.Column="0"
-                                   Placeholder="Add member name..."
-                                   Text="{Binding NewMemberName}"
-                                   ReturnCommand="{Binding AddMemberCommand}"
-                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                            <Button Grid.Column="1"
-                                    Text="+ Add"
-                                    Command="{Binding AddMemberCommand}"
-                                    Style="{StaticResource SecondaryButton}"
-                                    HeightRequest="44" />
-                        </Grid>
-
-                        <!-- Added Members List -->
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding MemberNames}" Spacing="8">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource SubtleSurfaceLight}, Dark={StaticResource SubtleSurfaceDark}}"
-                                            StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 10"
-                                            Padding="12,8">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <Label Grid.Column="0"
-                                                   Text="{Binding .}"
-                                                   FontSize="14"
-                                                   VerticalOptions="Center"
-                                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                            <Button Grid.Column="1"
-                                                    Text="Remove"
-                                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:CreateGroupViewModel}}, Path=RemoveMemberCommand}"
-                                                    CommandParameter="{Binding .}"
-                                                    BackgroundColor="Transparent"
-                                                    TextColor="{AppThemeBinding Light={StaticResource NegativeTextLight}, Dark={StaticResource NegativeTextDark}}"
-                                                    FontSize="12"
-                                                    FontAttributes="Bold"
-                                                    HeightRequest="30"
-                                                    Padding="6,0" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </VerticalStackLayout>
-                    </VerticalStackLayout>
-                </Border>
-
-            </VerticalStackLayout>
-        </ScrollView>
-
-        <!-- Create CTA -->
-        <Grid Grid.Row="1">
-            <Button Text="Create Group Ledger"
-                    Command="{Binding CreateGroupCommand}"
-                    IsEnabled="{Binding CanCreateGroup}"
-                    Style="{StaticResource PrimaryButton}" />
-            <ActivityIndicator IsRunning="{Binding IsBusy}"
-                               IsVisible="{Binding IsBusy}"
-                               Color="{StaticResource OnPrimary}"
-                               HorizontalOptions="End"
-                               VerticalOptions="Center"
-                               Margin="0,0,16,0" />
-        </Grid>
-
-    </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                <Button Grid.Column="0"
+                        Text="Cancel"
+                        Command="{Binding CancelCommand}"
+                        BackgroundColor="#E2E8F0"
+                        TextColor="#1E293B"
+                        CornerRadius="10" />
+                <Button Grid.Column="1"
+                        Text="Create Group"
+                        Command="{Binding CreateGroupCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        BackgroundColor="#1D4ED8"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="10" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

@@ -1,107 +1,105 @@
 ﻿using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using System.Windows.Input;
 using SplitBillApp.Models;
 using SplitBillApp.Services;
 
 namespace SplitBillApp.ViewModels;
 
-public partial class CreateGroupViewModel : BaseViewModel
+public sealed class CreateGroupViewModel : BaseViewModel
 {
-    private readonly ISplitLedgerApiService _apiService;
-
-    public IReadOnlyList<string> AvailableCurrencies { get; } = ["NPR", "USD", "INR", "EUR"];
-    public ObservableCollection<string> MemberNames { get; } = [];
-
-    [ObservableProperty]
+    private readonly ISplitBillApiClient _apiClient;
     private string _groupName = string.Empty;
-
-    [ObservableProperty]
-    private string _selectedCurrency = "NPR";
-
-    [ObservableProperty]
+    private string _currentUserDisplayName = "You";
+    private CurrencyCode _selectedCurrency = CurrencyCode.NPR;
     private string _newMemberName = string.Empty;
 
-    [ObservableProperty]
-    private bool _canCreateGroup;
+    public IReadOnlyList<CurrencyCode> AvailableCurrencies { get; } = Enum.GetValues<CurrencyCode>();
+    public ObservableCollection<string> MemberNames { get; } = [];
 
-    public CreateGroupViewModel(ISplitLedgerApiService apiService)
+    public string GroupName
     {
-        _apiService = apiService;
+        get => _groupName;
+        set => SetProperty(ref _groupName, value);
     }
 
-    [RelayCommand]
-    private void AddMember()
+    public string CurrentUserDisplayName
     {
-        DismissError();
-        var trimmed = NewMemberName?.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed)) return;
+        get => _currentUserDisplayName;
+        set => SetProperty(ref _currentUserDisplayName, value);
+    }
 
-        if (MemberNames.Any(m => string.Equals(m, trimmed, StringComparison.OrdinalIgnoreCase)) ||
-            string.Equals(trimmed, "You (Aarav)", StringComparison.OrdinalIgnoreCase))
+    public CurrencyCode SelectedCurrency
+    {
+        get => _selectedCurrency;
+        set => SetProperty(ref _selectedCurrency, value);
+    }
+
+    public string NewMemberName
+    {
+        get => _newMemberName;
+        set => SetProperty(ref _newMemberName, value);
+    }
+
+    public ICommand AddMemberNameCommand { get; }
+    public ICommand RemoveMemberNameCommand { get; }
+    public ICommand CreateGroupCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public CreateGroupViewModel(ISplitBillApiClient apiClient)
+    {
+        _apiClient = apiClient;
+        Title = "Create Group";
+
+        AddMemberNameCommand = new Command(AddMemberName);
+        RemoveMemberNameCommand = new Command<string>(RemoveMemberName);
+        CreateGroupCommand = new AsyncCommand(CreateGroupAsync);
+        CancelCommand = new AsyncCommand(() => Shell.Current.GoToAsync(".."));
+    }
+
+    private void AddMemberName()
+    {
+        ClearError();
+        var trimmed = NewMemberName.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed))
         {
-            SetGenericError("Duplicate Member", $"'{trimmed}' is already in the initial member list.");
+            ErrorMessage = "Enter a member name first.";
+            return;
+        }
+
+        if (string.Equals(trimmed, CurrentUserDisplayName.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            MemberNames.Any(n => string.Equals(n, trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            ErrorMessage = $"'{trimmed}' is already in the group (case-insensitive).";
             return;
         }
 
         MemberNames.Add(trimmed);
         NewMemberName = string.Empty;
-        UpdateCanCreate();
     }
 
-    [RelayCommand]
-    private void RemoveMember(string? memberName)
+    private void RemoveMemberName(string? name)
     {
-        if (string.IsNullOrWhiteSpace(memberName)) return;
-        MemberNames.Remove(memberName);
-        UpdateCanCreate();
-    }
-
-    [RelayCommand]
-    private async Task CreateGroupAsync()
-    {
-        if (IsBusy || !CanCreateGroup) return;
-
-        try
+        if (!string.IsNullOrWhiteSpace(name))
         {
-            IsBusy = true;
-            DismissError();
-
-            var request = new CreateGroupRequest(
-                GroupName.Trim(),
-                SelectedCurrency,
-                MemberNames.ToList());
-
-            await _apiService.CreateGroupAsync(request);
-            await Shell.Current.GoToAsync("..");
-        }
-        catch (ApiProblemException ex)
-        {
-            SetProblemError(ex);
-        }
-        catch (Exception ex)
-        {
-            SetGenericError("Failed to Create Group", ex.Message);
-        }
-        finally
-        {
-            IsBusy = false;
+            MemberNames.Remove(name);
         }
     }
 
-    [RelayCommand]
-    private async Task CancelAsync()
+    private Task CreateGroupAsync() => RunBusyAsync(async () =>
     {
-        await Shell.Current.GoToAsync("..");
-    }
+        if (string.IsNullOrWhiteSpace(GroupName))
+        {
+            ErrorMessage = "Group name is required.";
+            return;
+        }
 
-    partial void OnGroupNameChanged(string value) => UpdateCanCreate();
-    partial void OnSelectedCurrencyChanged(string value) => UpdateCanCreate();
+        var request = new CreateGroupRequest(
+            GroupName.Trim(),
+            SelectedCurrency,
+            MemberNames.ToList(),
+            string.IsNullOrWhiteSpace(CurrentUserDisplayName) ? "You" : CurrentUserDisplayName.Trim());
 
-    private void UpdateCanCreate()
-    {
-        CanCreateGroup = !IsBusy
-            && !string.IsNullOrWhiteSpace(GroupName)
-            && !string.IsNullOrWhiteSpace(SelectedCurrency);
-    }
+        var created = await _apiClient.CreateGroupAsync(request);
+        await Shell.Current.GoToAsync($"../GroupDetailPage?groupId={created.GroupId}");
+    });
 }

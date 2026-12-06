@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <!-- LEARN: Android 9+ blocks plain HTTP by default. Allow cleartext ONLY for local dev hosts
+       (10.0.2.2 is the Android Emulator bridge to Windows 127.0.0.1). Never enable globally in production. -->
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="true">10.0.2.2</domain>
+    <domain includeSubdomains="true">localhost</domain>
+    <domain includeSubdomains="true">127.0.0.1</domain>
+  </domain-config>
+</network-security-config>
