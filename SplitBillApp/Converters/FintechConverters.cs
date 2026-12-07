@@ -112,3 +112,90 @@ public sealed class InvertedBoolConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+public sealed class BalanceToSemanticColorConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is decimal amount)
+        {
+            if (amount > 0m) return Color.FromArgb("#15803D");
+            if (amount < 0m) return Color.FromArgb("#B91C1C");
+        }
+        return Color.FromArgb("#475569");
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class BalanceToBadgeBgConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is decimal amount)
+        {
+            if (amount > 0m) return Color.FromArgb("#DCFCE7");
+            if (amount < 0m) return Color.FromArgb("#FEE2E2");
+        }
+        return Color.FromArgb("#F1F5F9");
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class AccountStatusToBgConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is AccountStatus.Frozen
+            ? Color.FromArgb("#FEF3C7")
+            : Color.FromArgb("#CCFBF1");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class AccountStatusToTextColorConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is AccountStatus.Frozen
+            ? Color.FromArgb("#B45309")
+            : Color.FromArgb("#0F766E");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class LedgerDirectionToColorConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is LedgerDirection.Credit
+            ? Color.FromArgb("#15803D")
+            : Color.FromArgb("#B91C1C");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class EntryStatusToBgConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is JournalEntryStatus.Reversed
+            ? Color.FromArgb("#FEE2E2")
+            : Color.FromArgb("#DCFCE7");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}
+
+public sealed class EntryStatusToTextColorConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value is JournalEntryStatus.Reversed
+            ? Color.FromArgb("#B91C1C")
+            : Color.FromArgb("#15803D");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

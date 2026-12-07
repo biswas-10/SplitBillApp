@@ -20,7 +20,7 @@
 <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
 
 		<!-- Display name -->
-		<ApplicationTitle>SplitBillApp</ApplicationTitle>
+		<ApplicationTitle>Splitify</ApplicationTitle>
 
 		<!-- App Identifier -->
 		<ApplicationId>com.companyname.splitbillapp</ApplicationId>
@@ -34,7 +34,7 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#17171a" />
+		<MauiIcon Include="Resources\AppIcon\appicon.png" Color="#ECFDF5" ForegroundScale="0.65" />
 
 		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#17171a" BaseSize="128,128" />
@@ -96,3 +96,4 @@
 	</ItemGroup>
 	
 </Project>
+
