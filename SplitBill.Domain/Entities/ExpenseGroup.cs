@@ -11,16 +11,20 @@ public sealed class ExpenseGroup
     public string Name { get; private set; }
     public CurrencyCode Currency { get; private set; }
     public GroupStatus Status { get; private set; }
+    public Guid CreatedByUserId { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    // LEARN: Exposing AsReadOnly() prevents callers from doing group.Members.Add(...) directly
-    // and bypassing case-insensitive duplicate name checks or currency inheritance.
     public IReadOnlyList<MemberAccount> Members => _members.AsReadOnly();
+
+#pragma warning disable CS8618
+    private ExpenseGroup() { }
+#pragma warning restore CS8618
 
     private ExpenseGroup(
         Guid groupId,
         string name,
         CurrencyCode currency,
+        Guid createdByUserId,
         DateTimeOffset createdAtUtc,
         IEnumerable<MemberAccount> members)
     {
@@ -28,17 +32,16 @@ public sealed class ExpenseGroup
         Name = name;
         Currency = currency;
         Status = GroupStatus.Active;
+        CreatedByUserId = createdByUserId;
         CreatedAtUtc = createdAtUtc;
         _members.AddRange(members);
     }
 
-    // LEARN: Injecting TimeProvider (built into .NET 8/9/10) lets production use UTC system time
-    // while unit tests use a deterministic fake clock without custom IDateTimeProvider boilerplate.
     public static ExpenseGroup Create(
         string name,
         CurrencyCode currency,
-        string currentUserDisplayName,
-        IEnumerable<string> memberNames,
+        UserAccount creator,
+        IEnumerable<UserAccount>? invitedUsers = null,
         TimeProvider? timeProvider = null)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -48,71 +51,68 @@ public sealed class ExpenseGroup
                 "Group name cannot be empty.");
         }
 
-        if (string.IsNullOrWhiteSpace(currentUserDisplayName))
-        {
-            throw new DomainException(
-                DomainErrorCode.InvalidMemberName,
-                "Current user display name cannot be empty.");
-        }
-
-        ArgumentNullException.ThrowIfNull(memberNames);
+        ArgumentNullException.ThrowIfNull(creator);
 
         var groupId = Guid.NewGuid();
-        var seenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var accounts = new List<MemberAccount>();
-
-        var trimmedCurrentUser = currentUserDisplayName.Trim();
-        seenNames.Add(trimmedCurrentUser);
-        accounts.Add(MemberAccount.Create(groupId, trimmedCurrentUser, isCurrentUser: true, currency));
-
-        foreach (var rawName in memberNames)
+        var seenUserIds = new HashSet<Guid> { creator.UserId };
+        var accounts = new List<MemberAccount>
         {
-            if (string.IsNullOrWhiteSpace(rawName))
-            {
-                throw new DomainException(
-                    DomainErrorCode.InvalidMemberName,
-                    "Member display name cannot be empty.");
-            }
+            MemberAccount.CreateAcceptedCreator(groupId, creator, currency)
+        };
 
-            var trimmed = rawName.Trim();
-            if (!seenNames.Add(trimmed))
+        if (invitedUsers is not null)
+        {
+            foreach (var invited in invitedUsers)
             {
-                throw new DomainException(
-                    DomainErrorCode.DuplicateMemberName,
-                    $"Duplicate member name '{trimmed}' is not allowed (case-insensitive).",
-                    new Dictionary<string, object?> { ["memberName"] = trimmed });
-            }
+                ArgumentNullException.ThrowIfNull(invited);
 
-            accounts.Add(MemberAccount.Create(groupId, trimmed, isCurrentUser: false, currency));
+                if (!seenUserIds.Add(invited.UserId))
+                {
+                    throw new DomainException(
+                        DomainErrorCode.DuplicateGroupMember,
+                        $"User '@{invited.Username}' cannot be invited more than once.",
+                        new Dictionary<string, object?> { ["username"] = invited.Username });
+                }
+
+                accounts.Add(MemberAccount.CreatePendingInvite(groupId, invited, currency));
+            }
         }
 
         var utcNow = (timeProvider ?? TimeProvider.System).GetUtcNow();
-        return new ExpenseGroup(groupId, name.Trim(), currency, utcNow, accounts);
+        return new ExpenseGroup(groupId, name.Trim(), currency, creator.UserId, utcNow, accounts);
     }
 
-    public MemberAccount AddMember(string displayName)
+    public MemberAccount InviteUser(UserAccount invitedUser)
     {
         EnsureActive();
+        ArgumentNullException.ThrowIfNull(invitedUser);
 
-        if (string.IsNullOrWhiteSpace(displayName))
+        var existing = _members.FirstOrDefault(m => m.UserId == invitedUser.UserId);
+        if (existing is not null)
         {
-            throw new DomainException(
-                DomainErrorCode.InvalidMemberName,
-                "Member display name cannot be empty.");
+            existing.Reinvite();
+            return existing;
         }
 
-        var trimmed = displayName.Trim();
-        if (_members.Any(m => string.Equals(m.DisplayName, trimmed, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new DomainException(
-                DomainErrorCode.DuplicateMemberName,
-                $"Duplicate member name '{trimmed}' is not allowed (case-insensitive).",
-                new Dictionary<string, object?> { ["memberName"] = trimmed });
-        }
-
-        var account = MemberAccount.Create(GroupId, trimmed, isCurrentUser: false, Currency);
+        var account = MemberAccount.CreatePendingInvite(GroupId, invitedUser, Currency);
         _members.Add(account);
         return account;
+    }
+
+    public MemberAccount AcceptInvitation(Guid userId)
+    {
+        EnsureActive();
+        var member = GetMemberByUserIdOrThrow(userId);
+        member.AcceptInvitation();
+        return member;
+    }
+
+    public MemberAccount DeclineInvitation(Guid userId)
+    {
+        EnsureActive();
+        var member = GetMemberByUserIdOrThrow(userId);
+        member.DeclineInvitation();
+        return member;
     }
 
     public void FreezeMember(Guid accountId)
@@ -161,10 +161,26 @@ public sealed class ExpenseGroup
         return member;
     }
 
+    internal MemberAccount GetMemberByUserIdOrThrow(Guid userId)
+    {
+        var member = _members.FirstOrDefault(m => m.UserId == userId);
+        if (member is null)
+        {
+            throw new DomainException(
+                DomainErrorCode.MemberNotFound,
+                $"User '{userId}' is not a member of group '{GroupId}'.",
+                new Dictionary<string, object?>
+                {
+                    ["userId"] = userId,
+                    ["groupId"] = GroupId
+                });
+        }
+
+        return member;
+    }
+
     internal void EnsureGroupBalancedInvariant()
     {
-        // LEARN: Double-entry accounting guarantees the sum of all member net balances in a group
-        // is ALWAYS zero. Checking this after every mutation turns silent bugs into loud test failures.
         var totalNet = _members.Sum(m => m.NetBalance);
         if (totalNet != 0m)
         {
@@ -173,9 +189,4 @@ public sealed class ExpenseGroup
                 $"Group '{GroupId}' net balance sum drifted to '{totalNet}' instead of 0.00.");
         }
     }
-
-#pragma warning disable CS8618
-    private ExpenseGroup() { }
-#pragma warning restore CS8618
 }
-

@@ -1,0 +1,130 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SplitBillApp.Pages.MinimalCollabPage"
+             Title="Splitify Collab">
+    <ScrollView Padding="20">
+        <VerticalStackLayout Spacing="16">
+
+            <Label x:Name="StatusBannerLabel"
+                   Text="Checking session..."
+                   FontSize="14"
+                   FontAttributes="Bold" />
+
+            <!-- AUTH SECTION (CHOOSE LOGIN OR REGISTER FIRST) -->
+            <VerticalStackLayout x:Name="AuthSection" Spacing="12" IsVisible="True">
+
+                <HorizontalStackLayout Spacing="10">
+                    <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" x:Name="ChooseLoginButton"
+                            Text="Go to Login"
+                            Clicked="OnChooseLoginClicked"
+                            HorizontalOptions="FillAndExpand" />
+                    <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" x:Name="ChooseRegisterButton"
+                            Text="Go to Register"
+                            Clicked="OnChooseRegisterClicked"
+                            HorizontalOptions="FillAndExpand" />
+                </HorizontalStackLayout>
+
+                <!-- LOGIN FORM -->
+                <VerticalStackLayout x:Name="LoginFormSection" Spacing="10" IsVisible="True">
+                    <Label Text="Login" FontSize="20" FontAttributes="Bold" />
+
+                    <Entry x:Name="LoginUsernameEntry"
+                           Placeholder="Your username (e.g. friend_a)" />
+
+                    <Entry x:Name="LoginPasswordEntry"
+                           Placeholder="Your password"
+                           IsPassword="True" />
+
+                    <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" Text="Login" Clicked="OnSubmitLoginClicked" />
+                </VerticalStackLayout>
+
+                <!-- REGISTER FORM -->
+                <VerticalStackLayout x:Name="RegisterFormSection" Spacing="10" IsVisible="False">
+                    <Label Text="Register New Account" FontSize="20" FontAttributes="Bold" />
+
+                    <Entry x:Name="RegisterUsernameEntry"
+                           Placeholder="Choose username (e.g. friend_b)"
+                           TextChanged="OnRegisterUsernameTextChanged" />
+
+                    <Label x:Name="RegisterUsernameAvailabilityLabel"
+                           Text="Enter a username to check availability"
+                           FontSize="13" />
+
+                    <Entry x:Name="RegisterPasswordEntry"
+                           Placeholder="Set your password"
+                           IsPassword="True" />
+
+                    <Label Text="Optional Phone (10 digits after country code)"
+                           FontSize="13"
+                           FontAttributes="Bold" />
+
+                    <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
+                        <Picker x:Name="RegisterCountryPicker"
+                                Grid.Column="0"
+                                Title="Country" />
+
+                        <Entry x:Name="RegisterPhoneEntry"
+                               Grid.Column="1"
+                               Placeholder="10-digit number"
+                               Keyboard="Numeric"
+                               MaxLength="10"
+                               TextChanged="OnDigitsOnlyTextChanged" />
+                    </Grid>
+
+                    <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" Text="Create Account &amp; Login" Clicked="OnSubmitRegisterClicked" />
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="1" Color="#CBD5E1" Margin="0,8,0,4" />
+
+                <Label Text="Saved Accounts (Copy Username / Password)"
+                       FontSize="16"
+                       FontAttributes="Bold" />
+
+                <VerticalStackLayout x:Name="SavedAccountsContainer" Spacing="10" />
+            </VerticalStackLayout>
+
+            <!-- LOGGED-IN VIEW -->
+            <VerticalStackLayout x:Name="LoggedInSection" Spacing="14" IsVisible="False">
+                <Label x:Name="ActiveUserLabel"
+                       Text="Logged in"
+                       FontSize="20"
+                       FontAttributes="Bold" />
+
+                <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" Text="Log Out" Clicked="OnLogoutClicked" />
+
+                <BoxView HeightRequest="1" Color="#CBD5E1" Margin="0,4,0,4" />
+
+                <Label Text="Invite Friend by Country Code + 10-Digit Phone" FontSize="17" FontAttributes="Bold" />
+
+                <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
+                    <Picker x:Name="InviteCountryPicker"
+                            Grid.Column="0"
+                            Title="Country" />
+
+                    <Entry x:Name="InvitePhoneEntry"
+                           Grid.Column="1"
+                           Placeholder="10-digit phone"
+                           Keyboard="Numeric"
+                           MaxLength="10"
+                           TextChanged="OnDigitsOnlyTextChanged" />
+                </Grid>
+
+                <Entry x:Name="InviteUsernameFallbackEntry"
+                       Placeholder="Or optional @username if no phone set" />
+
+                <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" Text="Send Invite" Clicked="OnSendInviteClicked" />
+                <Label x:Name="InviteResultLabel" Text="" FontSize="13" />
+
+                <BoxView HeightRequest="1" Color="#CBD5E1" Margin="0,4,0,4" />
+
+                <Label Text="Pending Invites &amp; Friends" FontSize="17" FontAttributes="Bold" />
+                <Button BackgroundColor="#60BB46" TextColor="White" CornerRadius="8" Text="Refresh Invites" Clicked="OnRefreshInvitesClicked" />
+                <VerticalStackLayout x:Name="InvitesContainer" Spacing="8" />
+                <Label x:Name="FriendsListLabel" Text="Friends: none yet" FontSize="14" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+

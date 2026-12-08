@@ -9,6 +9,8 @@ namespace SplitBill.Infrastructure.Persistence;
 internal sealed class EfUnitOfWork(SplitBillDbContext dbContext) : IUnitOfWork
 {
     private const string IdempotencyConstraintName = "ux_journal_entries_group_idempotency";
+    private const string UsernameConstraintName = "ux_user_accounts_username";
+    private const string PhoneConstraintName = "ux_user_accounts_phone";
 
     public async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
@@ -18,24 +20,42 @@ internal sealed class EfUnitOfWork(SplitBillDbContext dbContext) : IUnitOfWork
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            // LEARN: When xmin mismatches on MemberAccount, JournalEntry, or ExpenseGroup,
-            // EF Core throws DbUpdateConcurrencyException. Translating it here keeps Npgsql/EF details out of Application.
             throw new ConcurrencyConflictException(
                 "The record was modified concurrently by another request. Please refresh and retry.",
                 ex);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx &&
-                                           pgEx.SqlState == PostgresErrorCodes.UniqueViolation &&
-                                           pgEx.ConstraintName == IdempotencyConstraintName)
+                                           pgEx.SqlState == PostgresErrorCodes.UniqueViolation)
         {
-            // LEARN: Clear failed ChangeTracker entries so subsequent winner lookup sees clean DB state.
-            var failedEntry = dbContext.ChangeTracker.Entries<JournalEntry>().FirstOrDefault()?.Entity;
-            dbContext.ChangeTracker.Clear();
+            if (pgEx.ConstraintName == IdempotencyConstraintName)
+            {
+                var failedEntry = dbContext.ChangeTracker.Entries<JournalEntry>().FirstOrDefault()?.Entity;
+                dbContext.ChangeTracker.Clear();
 
-            throw new DuplicateIdempotencyKeyException(
-                failedEntry?.GroupId ?? Guid.Empty,
-                failedEntry?.IdempotencyKey ?? string.Empty,
-                ex);
+                throw new DuplicateIdempotencyKeyException(
+                    failedEntry?.GroupId ?? Guid.Empty,
+                    failedEntry?.IdempotencyKey ?? string.Empty,
+                    ex);
+            }
+
+            if (pgEx.ConstraintName == UsernameConstraintName)
+            {
+                var failedUser = dbContext.ChangeTracker.Entries<UserAccount>().FirstOrDefault()?.Entity;
+                dbContext.ChangeTracker.Clear();
+
+                throw new DuplicateUsernameException(failedUser?.Username ?? string.Empty, ex);
+            }
+
+            if (pgEx.ConstraintName == PhoneConstraintName)
+            {
+                var failedUser = dbContext.ChangeTracker.Entries<UserAccount>().FirstOrDefault()?.Entity;
+                dbContext.ChangeTracker.Clear();
+
+                throw new DuplicatePhoneNumberException(
+                    $"{failedUser?.PhoneCountryCode}{failedUser?.PhoneNumber}", ex);
+            }
+
+            throw;
         }
     }
 
@@ -43,8 +63,6 @@ internal sealed class EfUnitOfWork(SplitBillDbContext dbContext) : IUnitOfWork
         Func<CancellationToken, Task<TResult>> operation,
         CancellationToken ct = default)
     {
-        // LEARN: Explicit DB transaction ensures JournalEntry + LedgerLines + MemberAccount.NetBalance updates
-        // commit or roll back together atomically (all-or-nothing).
         await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
         try
         {

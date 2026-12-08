@@ -1,14 +1,10 @@
-﻿using System.Text.Json;
-using Microsoft.AspNetCore.Diagnostics;
+﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using SplitBill.Application.Exceptions;
 using SplitBill.Domain.Exceptions;
 
 namespace SplitBill.Api.Middleware;
 
-// LEARN: IExceptionHandler (.NET 8+) is the modern replacement for custom try/catch middleware.
-// It converts Domain & Application exceptions into RFC 7807 ProblemDetails so your MAUI client
-// receives consistent machine-readable error codes (errorCode + metadata).
 internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
@@ -24,7 +20,50 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 Status = StatusCodes.Status404NotFound,
                 Title = "Resource Not Found",
                 Detail = notFoundEx.Message,
-                Extensions = { ["errorCode"] = "RESOURCE_NOT_FOUND" }
+                Extensions = { ["errorCode"] = notFoundEx.ErrorCode }
+            },
+            ForbiddenAccessException forbiddenEx => new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden",
+                Detail = forbiddenEx.Message,
+                Extensions = { ["errorCode"] = "FORBIDDEN" }
+            },
+            InvalidCredentialsException credsEx => new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Invalid Credentials",
+                Detail = credsEx.Message,
+                Extensions = { ["errorCode"] = "INVALID_CREDENTIALS" }
+            },
+            UnauthorizedAccessException unauthEx => new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Unauthorized",
+                Detail = unauthEx.Message,
+                Extensions = { ["errorCode"] = "UNAUTHORIZED" }
+            },
+            DuplicateUsernameException dupUserEx => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Username Taken",
+                Detail = dupUserEx.Message,
+                Extensions =
+                {
+                    ["errorCode"] = "USERNAME_TAKEN",
+                    ["username"] = dupUserEx.Username
+                }
+            },
+            DuplicatePhoneNumberException dupPhoneEx => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Phone Already Registered",
+                Detail = dupPhoneEx.Message,
+                Extensions =
+                {
+                    ["errorCode"] = "PHONE_ALREADY_REGISTERED",
+                    ["phone"] = dupPhoneEx.FullPhone
+                }
             },
             ConcurrencyConflictException conflictEx => new ProblemDetails
             {
@@ -64,9 +103,9 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         }
         else
         {
-            problem.Extensions.TryGetValue("errorCode", out var errorCode);
+            var errCode = problem.Extensions.TryGetValue("errorCode", out var codeObj) ? codeObj : null;
             logger.LogWarning("Handled business error {ErrorCode} on {Path}: {Detail}",
-                errorCode,
+                errCode,
                 httpContext.Request.Path,
                 problem.Detail);
         }
@@ -84,8 +123,10 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             DomainErrorCode.AccountFrozen or
             DomainErrorCode.GroupArchived or
             DomainErrorCode.DuplicateMemberName or
+            DomainErrorCode.DuplicateGroupMember or
             DomainErrorCode.EntryAlreadyReversed or
-            DomainErrorCode.CannotReverseReversalEntry => StatusCodes.Status409Conflict,
+            DomainErrorCode.CannotReverseReversalEntry or
+            DomainErrorCode.InvitationAlreadyResponded => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status422UnprocessableEntity
         };
 

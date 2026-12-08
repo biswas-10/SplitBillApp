@@ -1,11 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SplitBill.Domain.Entities;
-using System.Reflection.Emit;
 
 namespace SplitBill.Infrastructure.Persistence;
 
 public sealed class SplitBillDbContext(DbContextOptions<SplitBillDbContext> options) : DbContext(options)
 {
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<ExpenseGroup> ExpenseGroups => Set<ExpenseGroup>();
     public DbSet<MemberAccount> MemberAccounts => Set<MemberAccount>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();

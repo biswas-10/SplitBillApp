@@ -30,6 +30,9 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -64,6 +67,13 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreatedByUsername")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("EntryType")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -76,6 +86,12 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<Guid?>("ReversedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReversedByUsername")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("ReversedEntryId")
                         .HasColumnType("uuid");
@@ -154,7 +170,12 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("IsCurrentUser")
+                    b.Property<string>("InvitationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("IsCreator")
                         .HasColumnType("boolean");
 
                     b.Property<decimal>("NetBalance")
@@ -166,6 +187,14 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
                     b.Property<uint>("xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -174,9 +203,65 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
 
                     b.HasKey("AccountId");
 
-                    b.HasIndex("GroupId");
+                    b.HasIndex("GroupId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_member_accounts_group_user");
+
+                    b.HasIndex("UserId", "InvitationStatus")
+                        .HasDatabaseName("ix_member_accounts_user_invitation");
 
                     b.ToTable("member_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("SplitBill.Domain.Entities.UserAccount", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("PhoneCountryCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_accounts_username");
+
+                    b.HasIndex("PhoneCountryCode", "PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_accounts_phone")
+                        .HasFilter("\"PhoneCountryCode\" IS NOT NULL AND \"PhoneNumber\" IS NOT NULL");
+
+                    b.ToTable("user_accounts", (string)null);
                 });
 
             modelBuilder.Entity("SplitBill.Domain.Entities.LedgerLine", b =>
@@ -194,6 +279,12 @@ namespace SplitBill.Infrastructure.Persistence.Migrations
                         .WithMany("Members")
                         .HasForeignKey("GroupId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SplitBill.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

@@ -3,8 +3,6 @@ using SplitBill.Domain.Exceptions;
 
 namespace SplitBill.Domain.Entities;
 
-// LEARN: JournalEntry is an immutable append-only aggregate (except for transitioning Posted -> Reversed).
-// Financial records are never deleted or edited in place; mistakes are corrected via Reversal entries.
 public sealed class JournalEntry
 {
     private readonly List<LedgerLine> _lines = [];
@@ -16,8 +14,16 @@ public sealed class JournalEntry
     public string Title { get; private set; }
     public string IdempotencyKey { get; private set; }
     public Guid? ReversedEntryId { get; private set; }
+    public Guid CreatedByUserId { get; private set; }
+    public string CreatedByUsername { get; private set; }
+    public Guid? ReversedByUserId { get; private set; }
+    public string? ReversedByUsername { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public IReadOnlyList<LedgerLine> Lines => _lines.AsReadOnly();
+
+#pragma warning disable CS8618
+    private JournalEntry() { }
+#pragma warning restore CS8618
 
     private JournalEntry(
         Guid journalEntryId,
@@ -26,6 +32,10 @@ public sealed class JournalEntry
         string title,
         string idempotencyKey,
         Guid? reversedEntryId,
+        Guid createdByUserId,
+        string createdByUsername,
+        Guid? reversedByUserId,
+        string? reversedByUsername,
         DateTimeOffset createdAtUtc,
         List<LedgerLine> lines)
     {
@@ -36,6 +46,10 @@ public sealed class JournalEntry
         Title = title;
         IdempotencyKey = idempotencyKey;
         ReversedEntryId = reversedEntryId;
+        CreatedByUserId = createdByUserId;
+        CreatedByUsername = createdByUsername;
+        ReversedByUserId = reversedByUserId;
+        ReversedByUsername = reversedByUsername;
         CreatedAtUtc = createdAtUtc;
         _lines.AddRange(lines);
     }
@@ -46,6 +60,10 @@ public sealed class JournalEntry
         string title,
         string idempotencyKey,
         Guid? reversedEntryId,
+        Guid createdByUserId,
+        string createdByUsername,
+        Guid? reversedByUserId,
+        string? reversedByUsername,
         DateTimeOffset createdAtUtc,
         Func<Guid, List<LedgerLine>> lineFactory)
     {
@@ -63,10 +81,21 @@ public sealed class JournalEntry
                 "Journal entry title cannot be empty.");
         }
 
+        if (createdByUserId == Guid.Empty)
+        {
+            throw new DomainException(
+                DomainErrorCode.MemberNotFound,
+                "CreatedByUserId is required.");
+        }
+
+        var normalizedActor = UserAccount.NormalizeUsername(createdByUsername);
+        var normalizedReversedBy = reversedByUsername is null
+            ? null
+            : UserAccount.NormalizeUsername(reversedByUsername);
+
         var entryId = Guid.NewGuid();
         var lines = lineFactory(entryId);
 
-        // LEARN: The core double-entry invariant: an unbalanced JournalEntry cannot even be constructed.
         if (lines.Count < 2 || lines.Sum(l => l.SignedAmount) != 0m)
         {
             throw new DomainException(
@@ -81,11 +110,15 @@ public sealed class JournalEntry
             title.Trim(),
             idempotencyKey.Trim(),
             reversedEntryId,
+            createdByUserId,
+            normalizedActor,
+            reversedByUserId,
+            normalizedReversedBy,
             createdAtUtc,
             lines);
     }
 
-    internal void MarkReversed()
+    internal void MarkReversed(Guid reversedByUserId, string reversedByUsername)
     {
         if (EntryType == JournalEntryType.Reversal)
         {
@@ -103,10 +136,15 @@ public sealed class JournalEntry
                 new Dictionary<string, object?> { ["journalEntryId"] = JournalEntryId });
         }
 
-        Status = JournalEntryStatus.Reversed;
-    }
+        if (reversedByUserId == Guid.Empty)
+        {
+            throw new DomainException(
+                DomainErrorCode.MemberNotFound,
+                "ReversedByUserId is required.");
+        }
 
-#pragma warning disable CS8618
-    private JournalEntry() { }
-#pragma warning restore CS8618
+        Status = JournalEntryStatus.Reversed;
+        ReversedByUserId = reversedByUserId;
+        ReversedByUsername = UserAccount.NormalizeUsername(reversedByUsername);
+    }
 }

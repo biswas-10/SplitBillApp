@@ -18,6 +18,7 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsql =>
                 npgsql.MigrationsAssembly(typeof(SplitBillDbContext).Assembly.FullName)));
 
+        services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IGroupRepository, GroupRepository>();
         services.AddScoped<IJournalRepository, JournalRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();

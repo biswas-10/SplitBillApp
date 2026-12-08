@@ -14,18 +14,27 @@ internal sealed class MemberAccountConfiguration : IEntityTypeConfiguration<Memb
         builder.Property(m => m.AccountId).ValueGeneratedNever();
 
         builder.Property(m => m.GroupId).IsRequired();
+        builder.Property(m => m.UserId).IsRequired();
+        builder.Property(m => m.Username).HasMaxLength(24).IsRequired();
         builder.Property(m => m.DisplayName).HasMaxLength(100).IsRequired();
-        builder.Property(m => m.IsCurrentUser).IsRequired();
+        builder.Property(m => m.IsCreator).IsRequired();
         builder.Property(m => m.Currency).HasConversion<string>().HasMaxLength(10).IsRequired();
-
-        // LEARN: Explicit numeric(18,2) precision guarantees PostgreSQL never truncates or drifts decimals.
         builder.Property(m => m.NetBalance).HasPrecision(18, 2).IsRequired();
         builder.Property(m => m.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(m => m.InvitationStatus).HasConversion<string>().HasMaxLength(20).IsRequired();
 
-        // LEARN: Protects NetBalance against lost-update race conditions when two expenses or settlements
-        // hit the same MemberAccount simultaneously.
         builder.Property<uint>("xmin").IsRowVersion();
 
-        builder.HasIndex(m => m.GroupId);
+        builder.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(m => m.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(m => new { m.GroupId, m.UserId })
+            .IsUnique()
+            .HasDatabaseName("ux_member_accounts_group_user");
+
+        builder.HasIndex(m => new { m.UserId, m.InvitationStatus })
+            .HasDatabaseName("ix_member_accounts_user_invitation");
     }
 }

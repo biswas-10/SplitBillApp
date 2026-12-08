@@ -1,13 +1,18 @@
 ﻿namespace SplitBill.Domain.Exceptions;
 
-// LEARN: Never throw HTTP status codes (400, 409, 422) from Domain.
-// Instead, expose stable machine-readable DomainErrorCode values.
-// In Phase 2, your ASP.NET Core global exception handler maps each DomainErrorCode to RFC 7807 ProblemDetails.
 public enum DomainErrorCode
 {
+    InvalidUsername,
+    InvalidDisplayName,
+    InvalidPasswordHash,
+    InvalidPhoneNumber,
     InvalidGroupName,
     InvalidMemberName,
     DuplicateMemberName,
+    DuplicateGroupMember,
+    InvitationNotAccepted,
+    InvitationAlreadyResponded,
+    CreatorCannotDecline,
     GroupArchived,
     MemberNotFound,
     AccountFrozen,
@@ -30,9 +35,6 @@ public enum DomainErrorCode
 public sealed class DomainException : Exception
 {
     public DomainErrorCode ErrorCode { get; }
-
-    // LEARN: Carrying optional structured metadata (e.g., offending AccountId or Expected vs Actual sum)
-    // lets Phase 2 ProblemDetails extensions give the MAUI client exact context without parsing error strings.
     public IReadOnlyDictionary<string, object?> Metadata { get; }
 
     public DomainException(

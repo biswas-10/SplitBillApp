@@ -1,7 +1,5 @@
 ﻿namespace SplitBill.Domain.Enums;
 
-// LEARN: Strongly typed enums in the Domain prevent "magic strings" like "npr" or "USD "
-// from leaking into ledger calculations. Phase 2 DTO mapping converts incoming strings to this enum at the API boundary.
 public enum CurrencyCode
 {
     NPR = 1,
@@ -20,6 +18,13 @@ public enum AccountStatus
 {
     Active = 1,
     Frozen = 2
+}
+
+public enum InvitationStatus
+{
+    Pending = 1,
+    Accepted = 2,
+    Declined = 3
 }
 
 public enum SplitMode
@@ -41,9 +46,6 @@ public enum JournalEntryStatus
     Reversed = 2
 }
 
-// LEARN: Aligned 1:1 with your MAUI RecordSettlementViewModel convention:
-// Credit (+Amount) moves NetBalance toward positive (reduces debt / records payment out of pocket).
-// Debit  (-Amount) moves NetBalance toward negative (increases debt / reduces receivable).
 public enum LedgerDirection
 {
     Credit = 1,

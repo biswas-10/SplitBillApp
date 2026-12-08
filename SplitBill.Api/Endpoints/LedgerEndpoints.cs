@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using SplitBill.Api.Auth;
 using SplitBill.Application.DTOs;
 using SplitBill.Application.Services;
 
@@ -8,11 +10,17 @@ internal static class LedgerEndpoints
 {
     public static IEndpointRouteBuilder MapLedgerEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("/api/groups/{groupId:guid}").WithTags("Ledger");
+        var group = routes.MapGroup("/api/groups/{groupId:guid}")
+            .WithTags("Ledger")
+            .RequireAuthorization();
 
-        group.MapGet("/journal", async (Guid groupId, LedgerService service, CancellationToken ct) =>
+        group.MapGet("/journal", async (
+            Guid groupId,
+            ClaimsPrincipal user,
+            LedgerService service,
+            CancellationToken ct) =>
         {
-            var entries = await service.GetJournalAsync(groupId, ct);
+            var entries = await service.GetJournalAsync(groupId, user.GetRequiredUserId(), ct);
             return Results.Ok(entries);
         })
         .Produces<IReadOnlyList<JournalEntryDto>>(StatusCodes.Status200OK);
@@ -21,12 +29,18 @@ internal static class LedgerEndpoints
             Guid groupId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             CreateExpenseRequest request,
+            ClaimsPrincipal user,
             LedgerService service,
             CancellationToken ct) =>
         {
-            var result = await service.PostExpenseAsync(groupId, request, idempotencyKey, ct);
-            // LEARN: Return 200 OK on idempotent replay and 201 Created on initial creation
-            // so clients & telemetry can distinguish a retry from a fresh write.
+            var result = await service.PostExpenseAsync(
+                groupId,
+                request,
+                idempotencyKey,
+                user.GetRequiredUserId(),
+                user.GetRequiredUsername(),
+                ct);
+
             return result.WasReplayed
                 ? Results.Ok(result.Value)
                 : Results.Created($"/api/groups/{groupId}/journal/{result.Value.JournalEntryId}", result.Value);
@@ -38,10 +52,18 @@ internal static class LedgerEndpoints
             Guid groupId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             RecordSettlementRequest request,
+            ClaimsPrincipal user,
             LedgerService service,
             CancellationToken ct) =>
         {
-            var result = await service.PostSettlementAsync(groupId, request, idempotencyKey, ct);
+            var result = await service.PostSettlementAsync(
+                groupId,
+                request,
+                idempotencyKey,
+                user.GetRequiredUserId(),
+                user.GetRequiredUsername(),
+                ct);
+
             return result.WasReplayed
                 ? Results.Ok(result.Value)
                 : Results.Created($"/api/groups/{groupId}/journal/{result.Value.JournalEntryId}", result.Value);
@@ -53,10 +75,18 @@ internal static class LedgerEndpoints
             Guid groupId,
             Guid journalEntryId,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+            ClaimsPrincipal user,
             LedgerService service,
             CancellationToken ct) =>
         {
-            var result = await service.ReverseJournalEntryAsync(groupId, journalEntryId, idempotencyKey, ct);
+            var result = await service.ReverseJournalEntryAsync(
+                groupId,
+                journalEntryId,
+                idempotencyKey,
+                user.GetRequiredUserId(),
+                user.GetRequiredUsername(),
+                ct);
+
             return result.WasReplayed
                 ? Results.Ok(result.Value)
                 : Results.Created($"/api/groups/{groupId}/journal/{result.Value.JournalEntryId}", result.Value);

@@ -10,10 +10,10 @@ public sealed class CreateGroupViewModel : BaseViewModel
     private readonly ISplitBillApiClient _apiClient;
     private string _groupName = string.Empty;
     private string _currentUserDisplayName = "You";
-    private CurrencyCode _selectedCurrency = CurrencyCode.NPR;
+    private CurrencyCode _selectedCurrency = CurrencyCode.USD;
     private string _newMemberName = string.Empty;
 
-    public IReadOnlyList<CurrencyCode> AvailableCurrencies { get; } = Enum.GetValues<CurrencyCode>();
+    public IReadOnlyList<CurrencyCode> AvailableCurrencies { get; } = [CurrencyCode.USD, CurrencyCode.EUR, CurrencyCode.INR, CurrencyCode.NPR];
     public ObservableCollection<string> MemberNames { get; } = [];
 
     public string GroupName
@@ -103,3 +103,4 @@ public sealed class CreateGroupViewModel : BaseViewModel
         await Shell.Current.GoToAsync($"../GroupDetailPage?groupId={created.GroupId}");
     });
 }
+
