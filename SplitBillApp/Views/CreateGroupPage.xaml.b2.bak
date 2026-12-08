@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             x:Class="SplitBillApp.Views.CreateGroupPage"
+             x:Name="CreateGroupRoot"
+             x:DataType="vm:CreateGroupViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="#FEF2F2"
+                    Stroke="#FCA5A5"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
+
+            <Label Text="Group Name" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="e.g., Pokhara Weekend Trip" Text="{Binding GroupName}" BackgroundColor="White" />
+
+            <Label Text="Your Display Name" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="You" Text="{Binding CurrentUserDisplayName}" BackgroundColor="White" />
+
+            <Label Text="Currency" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding AvailableCurrencies}"
+                    SelectedItem="{Binding SelectedCurrency}"
+                    BackgroundColor="White" />
+
+            <Label Text="Add Initial Members" FontAttributes="Bold" TextColor="#1E293B" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Member name (e.g., Bob)"
+                       Text="{Binding NewMemberName}"
+                       BackgroundColor="White" />
+                <Button Grid.Column="1"
+                        Text="Add"
+                        Command="{Binding AddMemberNameCommand}"
+                        BackgroundColor="#0F766E"
+                        TextColor="White"
+                        CornerRadius="8" />
+            </Grid>
+
+            <CollectionView ItemsSource="{Binding MemberNames}" HeightRequest="180">
+                <CollectionView.EmptyView>
+                    <Label Text="No extra members added yet." FontSize="12" TextColor="#64748B" Padding="4" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Border Margin="0,0,0,6" BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 8" Padding="10,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" Text="{Binding .}" VerticalOptions="Center" TextColor="#0F172A" />
+                                <Button Grid.Column="1"
+                                        x:DataType="{x:Null}"
+                                        Text="Remove"
+                                        FontSize="12"
+                                        BackgroundColor="#FEE2E2"
+                                        TextColor="#B91C1C"
+                                        Command="{Binding BindingContext.RemoveMemberNameCommand, Source={x:Reference CreateGroupRoot}}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                <Button Grid.Column="0"
+                        Text="Cancel"
+                        Command="{Binding CancelCommand}"
+                        BackgroundColor="#E2E8F0"
+                        TextColor="#1E293B"
+                        CornerRadius="10" />
+                <Button Grid.Column="1"
+                        Text="Create Group"
+                        Command="{Binding CreateGroupCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        BackgroundColor="#1D4ED8"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="10" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

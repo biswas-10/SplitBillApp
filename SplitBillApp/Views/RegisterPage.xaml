@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             x:Class="SplitBillApp.Views.RegisterPage"
+             x:DataType="vm:RegisterViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F6FBF5">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Border IsVisible="{Binding HasError}" BackgroundColor="#FEF2F2" Stroke="#FCA5A5" StrokeShape="RoundRectangle 10" Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#60BB46" />
+
+            <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 14" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Display Name" FontAttributes="Bold" TextColor="#0F172A" />
+                    <Entry Placeholder="e.g., Biswas" Text="{Binding DisplayName}" BackgroundColor="#F6FBF5" />
+
+                    <Label Text="Username" FontAttributes="Bold" TextColor="#0F172A" />
+                    <Entry Placeholder="e.g., biswas.10" Text="{Binding Username}" Keyboard="Plain" BackgroundColor="#F6FBF5" />
+                    <Label Text="{Binding AvailabilityText}" TextColor="{Binding AvailabilityColor}" FontSize="12" FontAttributes="Bold" />
+
+                    <Label Text="Phone Number (Optional)" FontAttributes="Bold" TextColor="#0F172A" />
+                    <Grid ColumnDefinitions="135,*" ColumnSpacing="8">
+                        <Picker Grid.Column="0"
+                                ItemsSource="{Binding CountryCodeOptions}"
+                                SelectedItem="{Binding SelectedCountryCode}"
+                                BackgroundColor="#F6FBF5" />
+                        <Entry Grid.Column="1"
+                               Placeholder="10-digit number"
+                               Keyboard="Numeric"
+                               MaxLength="10"
+                               Text="{Binding PhoneNumber}"
+                               BackgroundColor="#F6FBF5" />
+                    </Grid>
+                    <Label Text="Optional — recommended for finding friends easily" FontSize="12" TextColor="#469430" />
+
+                    <Label Text="Password (min 6 characters)" FontAttributes="Bold" TextColor="#0F172A" />
+                    <Entry Placeholder="Minimum 6 characters" IsPassword="True" Text="{Binding Password}" BackgroundColor="#F6FBF5" />
+
+                    <Border BackgroundColor="#F6FBF5" Stroke="#D6EBD0" StrokeShape="RoundRectangle 8" Padding="10">
+                        <VerticalStackLayout Spacing="4">
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="Strength:" FontSize="12" TextColor="#475569" VerticalOptions="Center" />
+                                <Border BackgroundColor="{Binding StrengthColor}" StrokeShape="RoundRectangle 5" Padding="8,2">
+                                    <Label Text="{Binding StrengthLabel}" FontSize="11" FontAttributes="Bold" TextColor="White" />
+                                </Border>
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding StrengthHint}" FontSize="11" TextColor="#64748B" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Button Text="Create Account"
+                            Command="{Binding RegisterCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            BackgroundColor="#60BB46"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="48"
+                            Margin="0,6,0,0" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+

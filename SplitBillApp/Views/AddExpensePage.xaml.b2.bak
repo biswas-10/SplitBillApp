@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             xmlns:models="clr-namespace:SplitBillApp.Models"
+             x:Class="SplitBillApp.Views.AddExpensePage"
+             x:Name="AddExpenseRoot"
+             x:DataType="vm:AddExpenseViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="#FEF2F2"
+                    Stroke="#FCA5A5"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
+
+            <Label Text="Expense Title" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" />
+
+            <Label Text="{Binding Currency, StringFormat='Total Amount ({0})'}" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding TotalAmountText}" BackgroundColor="White" />
+
+            <Label Text="Paid By" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding Members}"
+                    SelectedItem="{Binding PaidByAccount}"
+                    ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
+                    BackgroundColor="White" />
+
+            <Label Text="Split Mode" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding AvailableSplitModes}"
+                    SelectedItem="{Binding SelectedSplitMode}"
+                    BackgroundColor="White" />
+
+            <Border IsVisible="{Binding IsExactMode}" BackgroundColor="#EFF6FF" Stroke="#BFDBFE" StrokeShape="RoundRectangle 8" Padding="10">
+                <HorizontalStackLayout Spacing="12">
+                    <Label Text="{Binding ExactAllocatedTotal, StringFormat='Allocated: {0:F2}'}" FontAttributes="Bold" TextColor="#1E3A8A" />
+                    <Label Text="{Binding ExactRemaining, StringFormat='Remaining: {0:F2}'}" FontAttributes="Bold" TextColor="#1D4ED8" />
+                </HorizontalStackLayout>
+            </Border>
+
+            <Label Text="Participants (Equal remainder sorted by AccountId)" FontAttributes="Bold" TextColor="#1E293B" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Participants}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ExpenseParticipantItemViewModel">
+                        <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 10" Padding="10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsIncluded}" VerticalOptions="Center" />
+
+                                <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                    <Label Text="{Binding DisplayName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A" VerticalOptions="Center" />
+                                    <Border IsVisible="{Binding IsFrozen}" BackgroundColor="#FEF3C7" StrokeShape="RoundRectangle 4" Padding="5,1" VerticalOptions="Center">
+                                        <Label Text="FROZEN" FontSize="10" FontAttributes="Bold" TextColor="#B45309" />
+                                    </Border>
+                                </HorizontalStackLayout>
+
+                                <VerticalStackLayout Grid.Column="2" VerticalOptions="Center">
+                                    <Label x:DataType="{x:Null}"
+                                           IsVisible="{Binding BindingContext.IsEqualMode, Source={x:Reference AddExpenseRoot}}"
+                                           Text="{Binding FormattedPreviewAmount}"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#1D4ED8"
+                                           HorizontalTextAlignment="End" />
+
+                                    <Entry x:DataType="{x:Null}"
+                                           IsVisible="{Binding BindingContext.IsExactMode, Source={x:Reference AddExpenseRoot}}"
+                                           Text="{Binding ExactAmountText}"
+                                           Keyboard="Numeric"
+                                           WidthRequest="90"
+                                           HorizontalTextAlignment="End"
+                                           BackgroundColor="#F8FAFC" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                <Button Grid.Column="0"
+                        Text="Cancel"
+                        Command="{Binding CancelCommand}"
+                        BackgroundColor="#E2E8F0"
+                        TextColor="#1E293B"
+                        CornerRadius="10" />
+                <Button Grid.Column="1"
+                        Text="Save Expense"
+                        Command="{Binding SubmitExpenseCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        BackgroundColor="#1D4ED8"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="10" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

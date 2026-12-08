@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SplitBillApp.Views.WelcomePage"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#F6FBF5">
+
+    <Grid RowDefinitions="*,Auto" Padding="24,48,24,32">
+        <VerticalStackLayout Grid.Row="0" VerticalOptions="Center" HorizontalOptions="Center" Spacing="18">
+            <Border BackgroundColor="#000000"
+                    Stroke="#469430"
+                    StrokeThickness="2"
+                    StrokeShape="RoundRectangle 28"
+                    WidthRequest="116"
+                    HeightRequest="116"
+                    Padding="18"
+                    HorizontalOptions="Center">
+                <Image Source="applogo.png" Aspect="AspectFit" />
+            </Border>
+
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label Text="Splitify"
+                       FontSize="34"
+                       FontAttributes="Bold"
+                       TextColor="#2D6A1E"
+                       HorizontalTextAlignment="Center" />
+                <Label Text="Split bills accurately with friends using a real-time double-entry ledger."
+                       FontSize="14"
+                       TextColor="#475569"
+                       HorizontalTextAlignment="Center"
+                       MaximumWidthRequest="300" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="12">
+            <Button x:Name="LoginButton"
+                    Text="Login"
+                    Clicked="OnLoginClicked"
+                    BackgroundColor="#60BB46"
+                    TextColor="White"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    CornerRadius="12"
+                    HeightRequest="50" />
+
+            <Button x:Name="RegisterButton"
+                    Text="Register"
+                    Clicked="OnRegisterClicked"
+                    BackgroundColor="#EBF7E7"
+                    TextColor="#2D6A1E"
+                    BorderColor="#60BB46"
+                    BorderWidth="1.5"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    CornerRadius="12"
+                    HeightRequest="50" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

@@ -8,43 +8,174 @@
              x:Name="GroupsRoot"
              x:DataType="vm:GroupsOverviewViewModel"
              Title="{Binding Title}"
-             BackgroundColor="#F8FAFC">
+             BackgroundColor="#F6FBF5">
 
     <ContentPage.Resources>
         <conv:GroupStatusToColorConverter x:Key="GroupStatusColor" />
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
-    <VerticalStackLayout Padding="16,12,16,4" Spacing="8">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <Label x:Name="SessionUserLabel"
-                   Grid.Column="0"
-                   Text="Session: Guest"
-                   FontAttributes="Bold"
-                   VerticalOptions="Center" />
-            <Button Grid.Column="1"
-                    Text="Invites / Account"
-                    Clicked="OnOpenAccountClicked"
-                    Padding="12,6" />
-            <Button Grid.Column="2"
-                    Text="Log Out"
-                    Clicked="OnQuickLogoutClicked"
-                    Padding="12,6" />
-        </Grid>
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
+        <!-- Top Header: Session User + Invitations (with Red Count Badge) + 3-Dots Menu -->
+        <VerticalStackLayout Grid.Row="0" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="1">
+                    <Label x:Name="SessionUserLabel"
+                           Text="{Binding CurrentDisplayName}"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           TextColor="#0F172A" />
+                    <Label Text="{Binding CurrentUsernameAt}"
+                           FontSize="12"
+                           FontAttributes="Bold"
+                           TextColor="#469430" />
+                </VerticalStackLayout>
 
-        <Border x:Name="IncomingInvitesSection"
-                Padding="12"
-                StrokeThickness="1"
-                IsVisible="False">
-            <VerticalStackLayout Spacing="8">
-                <Label Text="Incoming Invites" FontAttributes="Bold" FontSize="15" />
-                <VerticalStackLayout x:Name="OverviewInvitesList" Spacing="6" />
-            </VerticalStackLayout>
-        </Border>
-    </VerticalStackLayout>
+                <!-- Invitations Button + Top-Right Red Count Badge -->
+                <Grid Grid.Column="1" Padding="0,6,6,0" VerticalOptions="Center">
+                    <Button Text="Invitations"
+                            Command="{Binding ToggleInvitationsCommand}"
+                            BackgroundColor="#EBF7E7"
+                            TextColor="#2D6A1E"
+                            BorderColor="#60BB46"
+                            BorderWidth="1"
+                            FontSize="12"
+                            FontAttributes="Bold"
+                            CornerRadius="8"
+                            HeightRequest="38"
+                            Padding="12,0" />
+                    <Border IsVisible="{Binding HasPendingInvitations}"
+                            BackgroundColor="#DC2626"
+                            Stroke="White"
+                            StrokeThickness="1.5"
+                            StrokeShape="RoundRectangle 10"
+                            MinimumWidthRequest="20"
+                            HeightRequest="20"
+                            Padding="5,0"
+                            HorizontalOptions="End"
+                            VerticalOptions="Start"
+                            InputTransparent="True">
+                        <Label Text="{Binding PendingInviteBadgeText}"
+                               TextColor="White"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                </Grid>
+
+                <!-- 3-Dots Overflow Button -->
+                <Button Grid.Column="2"
+                        Text="&#x22EE;"
+                        Command="{Binding ToggleMenuCommand}"
+                        BackgroundColor="White"
+                        TextColor="#0F172A"
+                        BorderColor="#D6EBD0"
+                        BorderWidth="1"
+                        FontSize="18"
+                        FontAttributes="Bold"
+                        CornerRadius="8"
+                        WidthRequest="40"
+                        HeightRequest="38"
+                        Padding="0"
+                        Margin="0,6,0,0" />
+            </Grid>
+
+            <!-- 3-Dots Dropdown Menu (Sign Out) -->
+            <Border IsVisible="{Binding IsMenuOpen}"
+                    HorizontalOptions="End"
+                    BackgroundColor="White"
+                    Stroke="#D6EBD0"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="8">
+                <Button Text="Sign Out"
+                        Command="{Binding LogoutCommand}"
+                        BackgroundColor="#FEF2F2"
+                        TextColor="#B91C1C"
+                        BorderColor="#FCA5A5"
+                        BorderWidth="1"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        CornerRadius="8"
+                        HeightRequest="38"
+                        Padding="18,0" />
+            </Border>
+
+            <!-- Invitations Panel (Accept / Reject) -->
+            <Border x:Name="IncomingInvitesSection"
+                    IsVisible="{Binding IsInvitationsOpen}"
+                    BackgroundColor="White"
+                    Stroke="#60BB46"
+                    StrokeThickness="1.5"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Group Invitations" FontAttributes="Bold" FontSize="15" TextColor="#0F172A" />
+
+                    <Label IsVisible="{Binding HasNoPendingInvitations}"
+                           Text="No pending invitations right now."
+                           FontSize="13"
+                           TextColor="#64748B" />
+
+                    <VerticalStackLayout x:Name="OverviewInvitesList"
+                                         BindableLayout.ItemsSource="{Binding PendingInvitations}"
+                                         Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:PendingInvitationDto">
+                                <Border BackgroundColor="#F6FBF5"
+                                        Stroke="#D6EBD0"
+                                        StrokeShape="RoundRectangle 8"
+                                        Padding="10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="2">
+                                            <Label Text="{Binding GroupName}" FontSize="14" FontAttributes="Bold" TextColor="#0F172A" />
+                                            <Label Text="{Binding InvitedByUsername, StringFormat='Invited by @{0}'}" FontSize="12" TextColor="#475569" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1"
+                                                x:DataType="{x:Null}"
+                                                Text="Accept"
+                                                Command="{Binding BindingContext.AcceptInvitationCommand, Source={x:Reference GroupsRoot}}"
+                                                CommandParameter="{Binding .}"
+                                                BackgroundColor="#60BB46"
+                                                TextColor="White"
+                                                FontSize="12"
+                                                FontAttributes="Bold"
+                                                CornerRadius="6"
+                                                HeightRequest="34"
+                                                Padding="10,0" />
+                                        <Button Grid.Column="2"
+                                                x:DataType="{x:Null}"
+                                                Text="Reject"
+                                                Command="{Binding BindingContext.DeclineInvitationCommand, Source={x:Reference GroupsRoot}}"
+                                                CommandParameter="{Binding .}"
+                                                BackgroundColor="#FEF2F2"
+                                                TextColor="#B91C1C"
+                                                BorderColor="#FCA5A5"
+                                                BorderWidth="1"
+                                                FontSize="12"
+                                                FontAttributes="Bold"
+                                                CornerRadius="6"
+                                                HeightRequest="34"
+                                                Padding="10,0" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Status Confirmation Banner -->
+            <Border IsVisible="{Binding HasStatusBanner}"
+                    BackgroundColor="#EBF7E7"
+                    Stroke="#60BB46"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="10">
+                <Label Text="{Binding StatusBanner}" TextColor="#2D6A1E" FontSize="13" FontAttributes="Bold" />
+            </Border>
+        </VerticalStackLayout>
 
         <!-- Error Banner -->
-        <Border Grid.Row="0"
+        <Border Grid.Row="1"
                 IsVisible="{Binding HasError}"
                 BackgroundColor="#FEF2F2"
                 Stroke="#FCA5A5"
@@ -54,20 +185,20 @@
         </Border>
 
         <!-- Loading Indicator -->
-        <ActivityIndicator Grid.Row="1"
+        <ActivityIndicator Grid.Row="2"
                            IsRunning="{Binding IsBusy}"
                            IsVisible="{Binding IsBusy}"
-                           Color="#1D4ED8" />
+                           Color="#60BB46" />
 
-        <!-- Groups List -->
-        <RefreshView Grid.Row="2"
+        <!-- Accepted Groups List -->
+        <RefreshView Grid.Row="3"
                      IsRefreshing="{Binding IsRefreshing}"
                      Command="{Binding RefreshCommand}">
             <CollectionView ItemsSource="{Binding Groups}" SelectionMode="None">
                 <CollectionView.EmptyView>
                     <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
                         <Label Text="No expense groups yet" FontSize="18" FontAttributes="Bold" TextColor="#1E293B" HorizontalTextAlignment="Center" />
-                        <Label Text="Create a group to split expenses with friends using a double-entry ledger." FontSize="13" TextColor="#64748B" HorizontalTextAlignment="Center" />
+                        <Label Text="Create a group or accept an invitation above to get started." FontSize="13" TextColor="#64748B" HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
 
@@ -75,11 +206,10 @@
                     <DataTemplate x:DataType="models:ExpenseGroupDto">
                         <Border Margin="0,0,0,10"
                                 BackgroundColor="White"
-                                Stroke="#E2E8F0"
+                                Stroke="#D6EBD0"
                                 StrokeShape="RoundRectangle 12"
                                 Padding="14">
                             <Border.GestureRecognizers>
-                                <!-- LEARN: x:DataType="{x:Null}" allows binding the parent ViewModel command via x:Reference while keeping compiled bindings on the rest of the template. -->
                                 <TapGestureRecognizer x:DataType="{x:Null}"
                                                       Command="{Binding BindingContext.OpenGroupCommand, Source={x:Reference GroupsRoot}}"
                                                       CommandParameter="{Binding .}" />
@@ -111,16 +241,14 @@
         </RefreshView>
 
         <!-- Primary Action -->
-        <Button Grid.Row="3"
+        <Button Grid.Row="4"
                 Text="+ Create New Group"
                 Command="{Binding GoToCreateGroupCommand}"
                 IsEnabled="{Binding IsNotBusy}"
-                BackgroundColor="#1D4ED8"
+                BackgroundColor="#60BB46"
                 TextColor="White"
                 FontAttributes="Bold"
                 CornerRadius="10"
                 HeightRequest="48" />
     </Grid>
 </ContentPage>
-
-

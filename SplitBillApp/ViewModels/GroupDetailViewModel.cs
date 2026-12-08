@@ -173,7 +173,7 @@ public sealed class GroupDetailViewModel : BaseViewModel, IQueryAttributable
             return;
         }
 
-        await _apiClient.AddMemberAsync(GroupId, new AddMemberRequest(NewMemberName.Trim()));
+        await _apiClient.InviteMemberAsync(GroupId, new AddMemberRequest(NewMemberName.Trim()));
         NewMemberName = string.Empty;
         await LoadGroupCoreAsync();
     });
@@ -241,3 +241,6 @@ public sealed class GroupDetailViewModel : BaseViewModel, IQueryAttributable
         }
     }
 }
+
+
+

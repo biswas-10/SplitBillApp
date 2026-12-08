@@ -7,7 +7,7 @@
              x:Name="AddExpenseRoot"
              x:DataType="vm:AddExpenseViewModel"
              Title="{Binding Title}"
-             BackgroundColor="#F8FAFC">
+             BackgroundColor="#F6FBF5">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
@@ -20,7 +20,7 @@
                 <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
             </Border>
 
-            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#60BB46" />
 
             <Label Text="Expense Title" FontAttributes="Bold" TextColor="#1E293B" />
             <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" />
@@ -39,10 +39,10 @@
                     SelectedItem="{Binding SelectedSplitMode}"
                     BackgroundColor="White" />
 
-            <Border IsVisible="{Binding IsExactMode}" BackgroundColor="#EFF6FF" Stroke="#BFDBFE" StrokeShape="RoundRectangle 8" Padding="10">
+            <Border IsVisible="{Binding IsExactMode}" BackgroundColor="#EBF7E7" Stroke="#60BB46" StrokeShape="RoundRectangle 8" Padding="10">
                 <HorizontalStackLayout Spacing="12">
-                    <Label Text="{Binding ExactAllocatedTotal, StringFormat='Allocated: {0:F2}'}" FontAttributes="Bold" TextColor="#1E3A8A" />
-                    <Label Text="{Binding ExactRemaining, StringFormat='Remaining: {0:F2}'}" FontAttributes="Bold" TextColor="#1D4ED8" />
+                    <Label Text="{Binding ExactAllocatedTotal, StringFormat='Allocated: {0:F2}'}" FontAttributes="Bold" TextColor="#2D6A1E" />
+                    <Label Text="{Binding ExactRemaining, StringFormat='Remaining: {0:F2}'}" FontAttributes="Bold" TextColor="#60BB46" />
                 </HorizontalStackLayout>
             </Border>
 
@@ -51,7 +51,7 @@
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Participants}" Spacing="8">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ExpenseParticipantItemViewModel">
-                        <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 10" Padding="10">
+                        <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 10" Padding="10">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <CheckBox Grid.Column="0" IsChecked="{Binding IsIncluded}" VerticalOptions="Center" />
 
@@ -68,7 +68,7 @@
                                            Text="{Binding FormattedPreviewAmount}"
                                            FontSize="14"
                                            FontAttributes="Bold"
-                                           TextColor="#1D4ED8"
+                                           TextColor="#60BB46"
                                            HorizontalTextAlignment="End" />
 
                                     <Entry x:DataType="{x:Null}"
@@ -77,7 +77,7 @@
                                            Keyboard="Numeric"
                                            WidthRequest="90"
                                            HorizontalTextAlignment="End"
-                                           BackgroundColor="#F8FAFC" />
+                                           BackgroundColor="#F6FBF5" />
                                 </VerticalStackLayout>
                             </Grid>
                         </Border>
@@ -89,14 +89,14 @@
                 <Button Grid.Column="0"
                         Text="Cancel"
                         Command="{Binding CancelCommand}"
-                        BackgroundColor="#E2E8F0"
+                        BackgroundColor="#D6EBD0"
                         TextColor="#1E293B"
                         CornerRadius="10" />
                 <Button Grid.Column="1"
                         Text="Save Expense"
                         Command="{Binding SubmitExpenseCommand}"
                         IsEnabled="{Binding IsNotBusy}"
-                        BackgroundColor="#1D4ED8"
+                        BackgroundColor="#60BB46"
                         TextColor="White"
                         FontAttributes="Bold"
                         CornerRadius="10" />
@@ -104,3 +104,4 @@
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
+

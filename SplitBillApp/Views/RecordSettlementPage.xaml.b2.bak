@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             xmlns:models="clr-namespace:SplitBillApp.Models"
+             x:Class="SplitBillApp.Views.RecordSettlementPage"
+             x:Name="SettlementRoot"
+             x:DataType="vm:RecordSettlementViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+
+            <Border IsVisible="{Binding HasError}"
+                    BackgroundColor="#FEF2F2"
+                    Stroke="#FCA5A5"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#0F766E" />
+
+            <!-- Quick-Fill Suggested Settlements -->
+            <Label Text="Quick-Fill Suggested Settlements" FontAttributes="Bold" TextColor="#1E293B" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding SuggestedSettlements}" Spacing="6">
+                <BindableLayout.EmptyView>
+                    <Label Text="No suggested settlements available." FontSize="12" TextColor="#64748B" />
+                </BindableLayout.EmptyView>
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SuggestedSettlementDisplayItem">
+                        <Button x:DataType="{x:Null}"
+                                Text="{Binding SummaryText, StringFormat='Settle Full Owed Amount: {0}'}"
+                                FontSize="12"
+                                BackgroundColor="#EFF6FF"
+                                TextColor="#1D4ED8"
+                                BorderColor="#BFDBFE"
+                                BorderWidth="1"
+                                CornerRadius="8"
+                                Command="{Binding BindingContext.ApplySuggestedSettlementCommand, Source={x:Reference SettlementRoot}}"
+                                CommandParameter="{Binding .}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="Payer (From)" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding Members}"
+                    SelectedItem="{Binding FromAccount}"
+                    ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
+                    BackgroundColor="White" />
+
+            <Label Text="Payee (To)" FontAttributes="Bold" TextColor="#1E293B" />
+            <Picker ItemsSource="{Binding Members}"
+                    SelectedItem="{Binding ToAccount}"
+                    ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
+                    BackgroundColor="White" />
+
+            <Label Text="{Binding Currency, StringFormat='Settlement Amount ({0})'}" FontAttributes="Bold" TextColor="#1E293B" />
+            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding AmountText}" BackgroundColor="White" />
+
+            <!-- Double-Entry Journal Preview -->
+            <Border BackgroundColor="White" Stroke="#CBD5E1" StrokeShape="RoundRectangle 10" Padding="12">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Double-Entry Journal Preview" FontSize="12" FontAttributes="Bold" TextColor="#475569" />
+                    <Label Text="{Binding PayerJournalPreview}" FontSize="14" FontAttributes="Bold" TextColor="#15803D" />
+                    <Label Text="{Binding PayeeJournalPreview}" FontSize="14" FontAttributes="Bold" TextColor="#B91C1C" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,8,0,0">
+                <Button Grid.Column="0"
+                        Text="Cancel"
+                        Command="{Binding CancelCommand}"
+                        BackgroundColor="#E2E8F0"
+                        TextColor="#1E293B"
+                        CornerRadius="10" />
+                <Button Grid.Column="1"
+                        Text="Record Settlement"
+                        Command="{Binding SubmitSettlementCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        BackgroundColor="#0F766E"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="10" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

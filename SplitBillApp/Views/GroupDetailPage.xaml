@@ -8,7 +8,7 @@
              x:Name="GroupDetailRoot"
              x:DataType="vm:GroupDetailViewModel"
              Title="{Binding Title}"
-             BackgroundColor="#F8FAFC">
+             BackgroundColor="#F6FBF5">
 
     <ContentPage.Resources>
         <conv:NetBalanceToColorConverter x:Key="NetBalanceColor" />
@@ -34,10 +34,10 @@
                     <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
                 </Border>
 
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#60BB46" />
 
                 <!-- Header Card -->
-                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="14">
+                <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 12" Padding="14">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
                         <Label Grid.Row="0" Grid.Column="0" Text="{Binding GroupName}" FontSize="20" FontAttributes="Bold" TextColor="#0F172A" />
                         <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{Binding GroupStatus, Converter={StaticResource GroupStatusColor}}" StrokeShape="RoundRectangle 6" Padding="8,3">
@@ -54,7 +54,7 @@
                             Text="+ Expense"
                             Command="{Binding GoToAddExpenseCommand}"
                             IsEnabled="{Binding IsNotBusy}"
-                            BackgroundColor="#1D4ED8"
+                            BackgroundColor="#60BB46"
                             TextColor="White"
                             FontAttributes="Bold"
                             CornerRadius="8" />
@@ -62,7 +62,7 @@
                             Text="Settle Debt"
                             Command="{Binding GoToRecordSettlementCommand}"
                             IsEnabled="{Binding IsNotBusy}"
-                            BackgroundColor="#0F766E"
+                            BackgroundColor="#469430"
                             TextColor="White"
                             FontAttributes="Bold"
                             CornerRadius="8" />
@@ -70,7 +70,7 @@
                             Text="Archive"
                             Command="{Binding ArchiveGroupCommand}"
                             IsEnabled="{Binding IsNotBusy}"
-                            BackgroundColor="#E2E8F0"
+                            BackgroundColor="#D6EBD0"
                             TextColor="#334155"
                             CornerRadius="8" />
                 </Grid>
@@ -80,21 +80,21 @@
                     <Label Text="Suggested Settlements" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding SuggestedSettlements}" Spacing="6">
                         <BindableLayout.EmptyView>
-                            <Border BackgroundColor="#ECFDF5" Stroke="#A7F3D0" StrokeShape="RoundRectangle 8" Padding="10">
-                                <Label Text="All balances are settled (0.00)." FontSize="13" TextColor="#065F46" />
+                            <Border BackgroundColor="#EBF7E7" Stroke="#60BB46" StrokeShape="RoundRectangle 8" Padding="10">
+                                <Label Text="All balances are settled (0.00)." FontSize="13" TextColor="#2D6A1E" />
                             </Border>
                         </BindableLayout.EmptyView>
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:SuggestedSettlementDisplayItem">
-                                <Border BackgroundColor="#EFF6FF" Stroke="#BFDBFE" StrokeShape="RoundRectangle 10" Padding="10">
+                                <Border BackgroundColor="#EBF7E7" Stroke="#60BB46" StrokeShape="RoundRectangle 10" Padding="10">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <Label Grid.Column="0" Text="{Binding SummaryText}" VerticalOptions="Center" FontSize="13" FontAttributes="Bold" TextColor="#1E3A8A" />
+                                        <Label Grid.Column="0" Text="{Binding SummaryText}" VerticalOptions="Center" FontSize="13" FontAttributes="Bold" TextColor="#2D6A1E" />
                                         <Button Grid.Column="1"
                                                 x:DataType="{x:Null}"
                                                 Text="Settle Full Owed Amount"
                                                 FontSize="11"
                                                 Padding="10,4"
-                                                BackgroundColor="#1D4ED8"
+                                                BackgroundColor="#60BB46"
                                                 TextColor="White"
                                                 CornerRadius="6"
                                                 Command="{Binding BindingContext.QuickSettleCommand, Source={x:Reference GroupDetailRoot}}"
@@ -112,13 +112,13 @@
 
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsActive}">
                         <Entry Grid.Column="0" Placeholder="Add member name" Text="{Binding NewMemberName}" BackgroundColor="White" />
-                        <Button Grid.Column="1" Text="Add" Command="{Binding AddMemberCommand}" IsEnabled="{Binding IsNotBusy}" BackgroundColor="#0F766E" TextColor="White" CornerRadius="8" />
+                        <Button Grid.Column="1" Text="Add" Command="{Binding AddMemberCommand}" IsEnabled="{Binding IsNotBusy}" BackgroundColor="#469430" TextColor="White" CornerRadius="8" />
                     </Grid>
 
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="6">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:MemberAccountDto">
-                                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 10" Padding="12">
+                                <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 10" Padding="12">
                                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                         <VerticalStackLayout Grid.Column="0" Spacing="3">
                                             <HorizontalStackLayout Spacing="6">
@@ -171,7 +171,7 @@
 
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:JournalEntryItemViewModel">
-                                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="12">
+                                <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 12" Padding="12">
                                     <VerticalStackLayout Spacing="8">
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                             <Label Grid.Column="0" Text="{Binding Title}" FontSize="15" FontAttributes="Bold" TextColor="#0F172A" />
@@ -219,3 +219,4 @@
         </ScrollView>
     </RefreshView>
 </ContentPage>
+

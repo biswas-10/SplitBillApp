@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             xmlns:models="clr-namespace:SplitBillApp.Models"
+             xmlns:conv="clr-namespace:SplitBillApp.Converters"
+             x:Class="SplitBillApp.Views.GroupsOverviewPage"
+             x:Name="GroupsRoot"
+             x:DataType="vm:GroupsOverviewViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
+
+    <ContentPage.Resources>
+        <conv:GroupStatusToColorConverter x:Key="GroupStatusColor" />
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
+    <VerticalStackLayout Padding="16,12,16,4" Spacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Label x:Name="SessionUserLabel"
+                   Grid.Column="0"
+                   Text="Session: Guest"
+                   FontAttributes="Bold"
+                   VerticalOptions="Center" />
+            <Button Grid.Column="1"
+                    Text="Invites / Account"
+                    Clicked="OnOpenAccountClicked"
+                    Padding="12,6" />
+            <Button Grid.Column="2"
+                    Text="Log Out"
+                    Clicked="OnQuickLogoutClicked"
+                    Padding="12,6" />
+        </Grid>
+
+        <Border x:Name="IncomingInvitesSection"
+                Padding="12"
+                StrokeThickness="1"
+                IsVisible="False">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Incoming Invites" FontAttributes="Bold" FontSize="15" />
+                <VerticalStackLayout x:Name="OverviewInvitesList" Spacing="6" />
+            </VerticalStackLayout>
+        </Border>
+    </VerticalStackLayout>
+
+        <!-- Error Banner -->
+        <Border Grid.Row="0"
+                IsVisible="{Binding HasError}"
+                BackgroundColor="#FEF2F2"
+                Stroke="#FCA5A5"
+                StrokeShape="RoundRectangle 10"
+                Padding="12">
+            <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+        </Border>
+
+        <!-- Loading Indicator -->
+        <ActivityIndicator Grid.Row="1"
+                           IsRunning="{Binding IsBusy}"
+                           IsVisible="{Binding IsBusy}"
+                           Color="#1D4ED8" />
+
+        <!-- Groups List -->
+        <RefreshView Grid.Row="2"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     Command="{Binding RefreshCommand}">
+            <CollectionView ItemsSource="{Binding Groups}" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="24" Spacing="8">
+                        <Label Text="No expense groups yet" FontSize="18" FontAttributes="Bold" TextColor="#1E293B" HorizontalTextAlignment="Center" />
+                        <Label Text="Create a group to split expenses with friends using a double-entry ledger." FontSize="13" TextColor="#64748B" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ExpenseGroupDto">
+                        <Border Margin="0,0,0,10"
+                                BackgroundColor="White"
+                                Stroke="#E2E8F0"
+                                StrokeShape="RoundRectangle 12"
+                                Padding="14">
+                            <Border.GestureRecognizers>
+                                <!-- LEARN: x:DataType="{x:Null}" allows binding the parent ViewModel command via x:Reference while keeping compiled bindings on the rest of the template. -->
+                                <TapGestureRecognizer x:DataType="{x:Null}"
+                                                      Command="{Binding BindingContext.OpenGroupCommand, Source={x:Reference GroupsRoot}}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                                <Label Grid.Row="0" Grid.Column="0"
+                                       Text="{Binding Name}"
+                                       FontSize="17"
+                                       FontAttributes="Bold"
+                                       TextColor="#0F172A" />
+
+                                <Border Grid.Row="0" Grid.Column="1"
+                                        BackgroundColor="{Binding Status, Converter={StaticResource GroupStatusColor}}"
+                                        StrokeShape="RoundRectangle 6"
+                                        Padding="8,3">
+                                    <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold" TextColor="White" />
+                                </Border>
+
+                                <HorizontalStackLayout Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="12">
+                                    <Label Text="{Binding Currency, StringFormat='Currency: {0}'}" FontSize="13" TextColor="#475569" />
+                                    <Label Text="{Binding Members.Count, StringFormat='{0} members'}" FontSize="13" TextColor="#475569" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Primary Action -->
+        <Button Grid.Row="3"
+                Text="+ Create New Group"
+                Command="{Binding GoToCreateGroupCommand}"
+                IsEnabled="{Binding IsNotBusy}"
+                BackgroundColor="#1D4ED8"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="10"
+                HeightRequest="48" />
+    </Grid>
+</ContentPage>
+
+

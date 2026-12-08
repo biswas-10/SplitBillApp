@@ -1,0 +1,221 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SplitBillApp.ViewModels"
+             xmlns:models="clr-namespace:SplitBillApp.Models"
+             xmlns:conv="clr-namespace:SplitBillApp.Converters"
+             x:Class="SplitBillApp.Views.GroupDetailPage"
+             x:Name="GroupDetailRoot"
+             x:DataType="vm:GroupDetailViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="#F8FAFC">
+
+    <ContentPage.Resources>
+        <conv:NetBalanceToColorConverter x:Key="NetBalanceColor" />
+        <conv:NetBalanceToTextConverter x:Key="NetBalanceText" />
+        <conv:AccountStatusToColorConverter x:Key="AccountStatusColor" />
+        <conv:AccountStatusToActionTextConverter x:Key="AccountStatusActionText" />
+        <conv:IsFrozenAccountConverter x:Key="IsFrozenConverter" />
+        <conv:GroupStatusToColorConverter x:Key="GroupStatusColor" />
+        <conv:JournalStatusToColorConverter x:Key="JournalStatusColor" />
+        <conv:JournalEntryTypeToColorConverter x:Key="JournalTypeColor" />
+    </ContentPage.Resources>
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding RefreshCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="16">
+
+                <!-- Error Banner -->
+                <Border IsVisible="{Binding HasError}"
+                        BackgroundColor="#FEF2F2"
+                        Stroke="#FCA5A5"
+                        StrokeShape="RoundRectangle 10"
+                        Padding="12">
+                    <Label Text="{Binding ErrorMessage}" TextColor="#991B1B" FontSize="13" />
+                </Border>
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#1D4ED8" />
+
+                <!-- Header Card -->
+                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="14">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                        <Label Grid.Row="0" Grid.Column="0" Text="{Binding GroupName}" FontSize="20" FontAttributes="Bold" TextColor="#0F172A" />
+                        <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{Binding GroupStatus, Converter={StaticResource GroupStatusColor}}" StrokeShape="RoundRectangle 6" Padding="8,3">
+                            <Label Text="{Binding GroupStatus}" FontSize="11" FontAttributes="Bold" TextColor="White" />
+                        </Border>
+                        <Label Grid.Row="1" Grid.Column="0" Text="{Binding Currency, StringFormat='Base Currency: {0}'}" FontSize="13" TextColor="#475569" />
+                        <Label Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsArchived}" Text="Read-Only (Archived)" FontSize="12" TextColor="#B91C1C" FontAttributes="Bold" />
+                    </Grid>
+                </Border>
+
+                <!-- Primary Ledger Actions -->
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8" IsVisible="{Binding IsActive}">
+                    <Button Grid.Column="0"
+                            Text="+ Expense"
+                            Command="{Binding GoToAddExpenseCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            BackgroundColor="#1D4ED8"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="8" />
+                    <Button Grid.Column="1"
+                            Text="Settle Debt"
+                            Command="{Binding GoToRecordSettlementCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            BackgroundColor="#0F766E"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="8" />
+                    <Button Grid.Column="2"
+                            Text="Archive"
+                            Command="{Binding ArchiveGroupCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            BackgroundColor="#E2E8F0"
+                            TextColor="#334155"
+                            CornerRadius="8" />
+                </Grid>
+
+                <!-- Suggested Settlements (Debt Simplifier) -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Suggested Settlements" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SuggestedSettlements}" Spacing="6">
+                        <BindableLayout.EmptyView>
+                            <Border BackgroundColor="#ECFDF5" Stroke="#A7F3D0" StrokeShape="RoundRectangle 8" Padding="10">
+                                <Label Text="All balances are settled (0.00)." FontSize="13" TextColor="#065F46" />
+                            </Border>
+                        </BindableLayout.EmptyView>
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SuggestedSettlementDisplayItem">
+                                <Border BackgroundColor="#EFF6FF" Stroke="#BFDBFE" StrokeShape="RoundRectangle 10" Padding="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Grid.Column="0" Text="{Binding SummaryText}" VerticalOptions="Center" FontSize="13" FontAttributes="Bold" TextColor="#1E3A8A" />
+                                        <Button Grid.Column="1"
+                                                x:DataType="{x:Null}"
+                                                Text="Settle Full Owed Amount"
+                                                FontSize="11"
+                                                Padding="10,4"
+                                                BackgroundColor="#1D4ED8"
+                                                TextColor="White"
+                                                CornerRadius="6"
+                                                Command="{Binding BindingContext.QuickSettleCommand, Source={x:Reference GroupDetailRoot}}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Members & Balances -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Members &amp; Net Balances" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsActive}">
+                        <Entry Grid.Column="0" Placeholder="Add member name" Text="{Binding NewMemberName}" BackgroundColor="White" />
+                        <Button Grid.Column="1" Text="Add" Command="{Binding AddMemberCommand}" IsEnabled="{Binding IsNotBusy}" BackgroundColor="#0F766E" TextColor="White" CornerRadius="8" />
+                    </Grid>
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="6">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:MemberAccountDto">
+                                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 10" Padding="12">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                            <HorizontalStackLayout Spacing="6">
+                                                <Label Text="{Binding DisplayName}" FontSize="15" FontAttributes="Bold" TextColor="#0F172A" />
+                                                <Border IsVisible="{Binding IsCurrentUser}" BackgroundColor="#E0E7FF" StrokeShape="RoundRectangle 4" Padding="5,1">
+                                                    <Label Text="YOU" FontSize="10" FontAttributes="Bold" TextColor="#3730A3" />
+                                                </Border>
+                                                <Border IsVisible="{Binding Status, Converter={StaticResource IsFrozenConverter}}"
+                                                        BackgroundColor="#FEF3C7" StrokeShape="RoundRectangle 4" Padding="5,1">
+                                                    <Label Text="FROZEN" FontSize="10" FontAttributes="Bold" TextColor="#B45309" />
+                                                </Border>
+                                            </HorizontalStackLayout>
+                                            <Label Text="{Binding Status}" FontSize="11" TextColor="{Binding Status, Converter={StaticResource AccountStatusColor}}" />
+                                        </VerticalStackLayout>
+
+                                        <HorizontalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                            <Label Text="{Binding Currency}" FontSize="12" TextColor="#64748B" VerticalOptions="Center" />
+                                            <Label Text="{Binding NetBalance, Converter={StaticResource NetBalanceText}}"
+                                                   TextColor="{Binding NetBalance, Converter={StaticResource NetBalanceColor}}"
+                                                   FontSize="15"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+
+                                        <Button Grid.Column="2"
+                                                x:DataType="{x:Null}"
+                                                Text="{Binding Status, Converter={StaticResource AccountStatusActionText}}"
+                                                FontSize="11"
+                                                Padding="8,4"
+                                                BackgroundColor="#F1F5F9"
+                                                TextColor="#334155"
+                                                CornerRadius="6"
+                                                Command="{Binding BindingContext.ToggleFreezeMemberCommand, Source={x:Reference GroupDetailRoot}}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Double-Entry Journal History -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Double-Entry Journal Ledger" FontSize="16" FontAttributes="Bold" TextColor="#0F172A" />
+
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding JournalEntries}" Spacing="10">
+                        <BindableLayout.EmptyView>
+                            <Label Text="No journal entries posted yet." FontSize="13" TextColor="#64748B" />
+                        </BindableLayout.EmptyView>
+
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:JournalEntryItemViewModel">
+                                <Border BackgroundColor="White" Stroke="#E2E8F0" StrokeShape="RoundRectangle 12" Padding="12">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <Label Grid.Column="0" Text="{Binding Title}" FontSize="15" FontAttributes="Bold" TextColor="#0F172A" />
+                                            <Border Grid.Column="1" BackgroundColor="{Binding EntryType, Converter={StaticResource JournalTypeColor}}" StrokeShape="RoundRectangle 4" Padding="6,2">
+                                                <Label Text="{Binding EntryTypeBadge}" FontSize="10" FontAttributes="Bold" TextColor="White" />
+                                            </Border>
+                                            <Border Grid.Column="2" BackgroundColor="{Binding Status, Converter={StaticResource JournalStatusColor}}" StrokeShape="RoundRectangle 4" Padding="6,2">
+                                                <Label Text="{Binding StatusBadge}" FontSize="10" FontAttributes="Bold" TextColor="White" />
+                                            </Border>
+                                        </Grid>
+
+                                        <Label Text="{Binding CreatedAtDisplay}" FontSize="11" TextColor="#64748B" />
+
+                                        <!-- Ledger Lines -->
+                                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Lines}" Spacing="3" Padding="4,2">
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:JournalLineDisplayItem">
+                                                    <Grid ColumnDefinitions="34,*,Auto" ColumnSpacing="6">
+                                                        <Label Grid.Column="0" Text="{Binding DirectionCode}" FontSize="12" FontAttributes="Bold" TextColor="#475569" />
+                                                        <Label Grid.Column="1" Text="{Binding AccountName}" FontSize="13" TextColor="#1E293B" />
+                                                        <Label Grid.Column="2" Text="{Binding FormattedSignedAmount}" FontSize="13" FontAttributes="Bold" TextColor="{Binding SignedAmount, Converter={StaticResource NetBalanceColor}}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+
+                                        <Button x:DataType="{x:Null}"
+                                                IsVisible="{Binding CanReverse}"
+                                                Text="Reverse Entry"
+                                                FontSize="12"
+                                                BackgroundColor="#FEE2E2"
+                                                TextColor="#B91C1C"
+                                                CornerRadius="6"
+                                                HeightRequest="36"
+                                                Command="{Binding BindingContext.ReverseEntryCommand, Source={x:Reference GroupDetailRoot}}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

@@ -1,7 +1,5 @@
 ﻿namespace SplitBillApp.Models;
 
-// LEARN: Enum names match SplitBill.Domain.Enums 1:1 so JsonStringEnumConverter
-// serializes/deserializes cleanly without magic strings or integer drift.
 public enum CurrencyCode
 {
     NPR = 1,
@@ -20,6 +18,13 @@ public enum AccountStatus
 {
     Active = 1,
     Frozen = 2
+}
+
+public enum InvitationStatus
+{
+    Pending = 1,
+    Accepted = 2,
+    Declined = 3
 }
 
 public enum SplitMode
@@ -47,13 +52,43 @@ public enum LedgerDirection
     Debit = 2
 }
 
-// --- Response DTOs ---
+public sealed record UserProfileDto(
+    Guid UserId,
+    string Username,
+    string DisplayName,
+    string? PhoneCountryCode = null,
+    string? PhoneNumber = null);
+
+public sealed record UsernameCheckDto(
+    string Username,
+    bool Available);
+
+public sealed record AuthResponse(
+    Guid UserId,
+    string Username,
+    string DisplayName,
+    string AccessToken,
+    DateTimeOffset ExpiresAtUtc);
+
+public sealed record RegisterRequest(
+    string Username,
+    string? DisplayName,
+    string Password,
+    string? PhoneCountryCode = null,
+    string? PhoneNumber = null);
+
+public sealed record LoginRequest(
+    string Username,
+    string Password);
+
+public sealed record ChangeUsernameRequest(string NewUsername);
 
 public sealed record ExpenseGroupDto(
     Guid GroupId,
     string Name,
     CurrencyCode Currency,
     GroupStatus Status,
+    Guid CreatedByUserId,
     DateTimeOffset CreatedAtUtc,
     IReadOnlyList<MemberAccountDto> Members);
 
@@ -62,6 +97,7 @@ public sealed record ExpenseGroupDetailDto(
     string Name,
     CurrencyCode Currency,
     GroupStatus Status,
+    Guid CreatedByUserId,
     DateTimeOffset CreatedAtUtc,
     IReadOnlyList<MemberAccountDto> Members,
     IReadOnlyList<SuggestedSettlementDto> SuggestedSettlements);
@@ -69,11 +105,24 @@ public sealed record ExpenseGroupDetailDto(
 public sealed record MemberAccountDto(
     Guid AccountId,
     Guid GroupId,
+    Guid UserId,
+    string Username,
     string DisplayName,
     bool IsCurrentUser,
+    bool IsCreator,
     CurrencyCode Currency,
     decimal NetBalance,
-    AccountStatus Status);
+    AccountStatus Status,
+    InvitationStatus InvitationStatus);
+
+public sealed record PendingInvitationDto(
+    Guid GroupId,
+    string GroupName,
+    CurrencyCode Currency,
+    Guid AccountId,
+    string InvitedByUsername,
+    string InvitedByDisplayName,
+    DateTimeOffset InvitedAtUtc);
 
 public sealed record SuggestedSettlementDto(
     Guid FromAccountId,
@@ -95,18 +144,25 @@ public sealed record JournalEntryDto(
     string Title,
     string IdempotencyKey,
     Guid? ReversedEntryId,
+    Guid CreatedByUserId,
+    string CreatedByUsername,
+    Guid? ReversedByUserId,
+    string? ReversedByUsername,
     DateTimeOffset CreatedAtUtc,
     IReadOnlyList<LedgerLineDto> Lines);
 
-// --- Request DTOs ---
+public sealed record PhoneInviteRequest(string PhoneCountryCode, string PhoneNumber);
 
 public sealed record CreateGroupRequest(
     string Name,
     CurrencyCode Currency,
-    IReadOnlyList<string> MemberNames,
-    string? CurrentUserDisplayName = null);
+    IReadOnlyList<string> InvitedUsernames,
+    IReadOnlyList<PhoneInviteRequest>? InvitedPhones = null);
 
-public sealed record AddMemberRequest(string DisplayName);
+public sealed record AddMemberRequest(
+    string? Username = null,
+    string? PhoneCountryCode = null,
+    string? PhoneNumber = null);
 
 public sealed record ExpenseSplitAllocationRequest(Guid AccountId, decimal Amount);
 
