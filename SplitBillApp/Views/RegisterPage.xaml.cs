@@ -21,4 +21,6 @@ public partial class RegisterPage : ContentPage
             Navigation.RemovePage(this);
         };
     }
+    private void OnToggleThemeClicked(object sender, EventArgs e)
+        => App.ToggleTheme();
 }

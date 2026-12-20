@@ -25,4 +25,6 @@ public partial class LoginPage : ContentPage
         base.OnAppearing();
         await _viewModel.InitializeAsync(_preselectedUsername, _confirmationBanner);
     }
+    private void OnToggleThemeClicked(object sender, EventArgs e)
+        => App.ToggleTheme();
 }
