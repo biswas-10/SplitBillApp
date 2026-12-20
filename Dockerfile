@@ -1,7 +1,7 @@
 ﻿FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY SplitBillApp.slnx .
+COPY SplitBillApp/SplitBill.slnx .
 COPY SplitBill.Domain/SplitBill.Domain.csproj SplitBill.Domain/
 COPY SplitBill.Application/SplitBill.Application.csproj SplitBill.Application/
 COPY SplitBill.Infrastructure/SplitBill.Infrastructure.csproj SplitBill.Infrastructure/
@@ -22,3 +22,4 @@ EXPOSE 8080
 
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "SplitBill.Api.dll"]
+
