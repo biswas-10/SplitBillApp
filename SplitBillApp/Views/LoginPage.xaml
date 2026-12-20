@@ -65,10 +65,10 @@
             <Border BackgroundColor="White" Stroke="#D6EBD0" StrokeShape="RoundRectangle 14" Padding="16">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Username" FontAttributes="Bold" TextColor="#0F172A" />
-                    <Entry Placeholder="e.g., biswas" Text="{Binding Username}" Keyboard="Plain" BackgroundColor="#F6FBF5" />
+                    <Entry Placeholder="e.g., username_10" Text="{Binding Username}" Keyboard="Plain" BackgroundColor="#F6FBF5" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
                     <Label Text="Password" FontAttributes="Bold" TextColor="#0F172A" />
-                    <Entry Placeholder="Enter password" IsPassword="True" Text="{Binding Password}" BackgroundColor="#F6FBF5" />
+                    <Entry Placeholder="e.g., yourpassword_23#" IsPassword="True" Text="{Binding Password}" BackgroundColor="#F6FBF5" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
                     <Button Text="Login"
                             Command="{Binding LoginCommand}"

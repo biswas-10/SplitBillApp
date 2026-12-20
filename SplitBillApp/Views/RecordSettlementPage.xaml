@@ -48,16 +48,16 @@
             <Picker ItemsSource="{Binding Members}"
                     SelectedItem="{Binding FromAccount}"
                     ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
-                    BackgroundColor="White" />
+                    BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="Payee (To)" FontAttributes="Bold" TextColor="#1E293B" />
             <Picker ItemsSource="{Binding Members}"
                     SelectedItem="{Binding ToAccount}"
                     ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
-                    BackgroundColor="White" />
+                    BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="{Binding Currency, StringFormat='Settlement Amount ({0})'}" FontAttributes="Bold" TextColor="#1E293B" />
-            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding AmountText}" BackgroundColor="White" />
+            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding AmountText}" BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
             <!-- Double-Entry Journal Preview -->
             <Border BackgroundColor="White" Stroke="#CBD5E1" StrokeShape="RoundRectangle 10" Padding="12">

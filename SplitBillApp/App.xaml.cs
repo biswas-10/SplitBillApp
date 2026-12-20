@@ -93,4 +93,9 @@ public partial class App : Application
             BarTextColor = Colors.White
         };
     }
+    public static void ToggleTheme()
+    {
+        if (Current is null) return;
+        Current.UserAppTheme = Current.UserAppTheme == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
+    }
 }

@@ -23,21 +23,21 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#60BB46" />
 
             <Label Text="Expense Title" FontAttributes="Bold" TextColor="#1E293B" />
-            <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" />
+            <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="{Binding Currency, StringFormat='Total Amount ({0})'}" FontAttributes="Bold" TextColor="#1E293B" />
-            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding TotalAmountText}" BackgroundColor="White" />
+            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding TotalAmountText}" BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="Paid By" FontAttributes="Bold" TextColor="#1E293B" />
             <Picker ItemsSource="{Binding Members}"
                     SelectedItem="{Binding PaidByAccount}"
                     ItemDisplayBinding="{Binding DisplayName, x:DataType=models:MemberAccountDto}"
-                    BackgroundColor="White" />
+                    BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="Split Mode" FontAttributes="Bold" TextColor="#1E293B" />
             <Picker ItemsSource="{Binding AvailableSplitModes}"
                     SelectedItem="{Binding SelectedSplitMode}"
-                    BackgroundColor="White" />
+                    BackgroundColor="White" TextColor="#0F172A" />
 
             <Border IsVisible="{Binding IsExactMode}" BackgroundColor="#EBF7E7" Stroke="#60BB46" StrokeShape="RoundRectangle 8" Padding="10">
                 <HorizontalStackLayout Spacing="12">
