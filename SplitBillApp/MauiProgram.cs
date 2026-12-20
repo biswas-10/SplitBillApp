@@ -29,9 +29,7 @@ public static MauiApp CreateMauiApp()
     // Auth, Session & Realtime Services
     builder.Services.AddHttpClient<IAuthApiClient, AuthApiClient>(client =>
     {
-        client.BaseAddress = OperatingSystem.IsAndroid()
-            ? new Uri("http://10.0.2.2:5088/")
-            : new Uri("http://localhost:5088/");
+        client.BaseAddress = SplitBillApp.Services.ApiEndpoints.BaseUri;
         client.Timeout = TimeSpan.FromSeconds(30);
     });
     builder.Services.AddSingleton<IAuthSessionService, AuthSessionService>();
@@ -62,4 +60,5 @@ public static MauiApp CreateMauiApp()
     return builder.Build();
 }
 }
+
 

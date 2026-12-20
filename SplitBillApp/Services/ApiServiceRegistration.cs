@@ -6,9 +6,7 @@ public static class ApiServiceRegistration
 {
     public static MauiAppBuilder AddSplitBillApiClient(this MauiAppBuilder builder)
     {
-        var baseAddress = OperatingSystem.IsAndroid()
-            ? new Uri("http://10.0.2.2:5088/")
-            : new Uri("http://localhost:5088/");
+        var baseAddress = SplitBillApp.Services.ApiEndpoints.BaseUri;
 
         builder.Services.AddTransient<AuthenticatedHttpHandler>();
 
@@ -22,3 +20,4 @@ public static class ApiServiceRegistration
         return builder;
     }
 }
+

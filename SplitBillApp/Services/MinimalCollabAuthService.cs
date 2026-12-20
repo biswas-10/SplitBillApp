@@ -32,12 +32,12 @@ public sealed record InvitesSummaryResponse(List<FriendInviteDto> Incoming, List
 
 public sealed class MinimalCollabAuthService
 {
-    private const string BaseUrl = "http://10.0.2.2:5088";
+    private static string BaseUrl => ApiEndpoints.BaseUrl.TrimEnd('/');
     private const string TokenKey = "splitify_collab_jwt";
     private const string ActiveUserKey = "splitify_collab_active_username";
     private const string SavedCredentialsKey = "splitify_collab_saved_credentials_v1";
 
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(75) };
 
     public static string NormalizeCode(string? code)
     {
@@ -222,7 +222,7 @@ public sealed class MinimalCollabAuthService
         if (string.IsNullOrWhiteSpace(token))
             return null;
 
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(75) };
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
@@ -259,3 +259,4 @@ public sealed class MinimalCollabAuthService
         await SecureStorage.Default.SetAsync(SavedCredentialsKey, JsonSerializer.Serialize(list));
     }
 }
+
