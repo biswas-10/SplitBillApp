@@ -11,7 +11,7 @@ RUN dotnet restore SplitBillApp/SplitBill.Api/SplitBill.Api.csproj
 
 COPY . .
 WORKDIR /src/SplitBillApp/SplitBill.Api
-RUN dotnet publish SplitBill.Api.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish SplitBillApp/SplitBill.Api.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

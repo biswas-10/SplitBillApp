@@ -1,4 +1,6 @@
-﻿public static class ApiEndpoints
+﻿namespace SplitBillApp.Services;
+
+public static class ApiEndpoints
 {
 #if RELEASE
     public const string BaseUrl = "https://splitbillapp-tn1d.onrender.com";
