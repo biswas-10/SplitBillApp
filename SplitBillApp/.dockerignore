@@ -1,0 +1,9 @@
+﻿**/.vs/
+**/bin/
+**/obj/
+**/.git/
+SplitBillApp/
+SplitBill.Domain.Tests/
+*.user
+*.suo
+*.log
