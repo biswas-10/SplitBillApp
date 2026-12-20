@@ -33,12 +33,13 @@ public sealed partial class RegisterViewModel : BaseViewModel
     private Color _strengthColor = Color.FromArgb("#64748B");
     private string _strengthHint = "Tip: mix uppercase, numbers, and symbols.";
 
-    public IReadOnlyList<CountryDialCodeOption> CountryCodeOptions { get; } =
-    [
-        new("Nepal (+977)", "+977"),
-        new("India (+91)", "+91"),
-        new("US/Canada (+1)", "+1")
-    ];
+        public IReadOnlyList<CountryDialCodeOption> CountryCodeOptions { get; } =
+[
+    new("US (+1)", "+1"),
+    new("Canada (+1)", "+1"),
+    new("India (+91)", "+91"),
+    new("Nepal (+977)", "+977")
+];
 
     public string DisplayName
     {

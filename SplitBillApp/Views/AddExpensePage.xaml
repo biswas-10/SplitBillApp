@@ -23,10 +23,10 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="#60BB46" />
 
             <Label Text="Expense Title" FontAttributes="Bold" TextColor="#1E293B" />
-            <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" TextColor="#0F172A" />
+            <Entry Placeholder="e.g., Dinner at Lakeside" Text="{Binding ExpenseTitle}" BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
             <Label Text="{Binding Currency, StringFormat='Total Amount ({0})'}" FontAttributes="Bold" TextColor="#1E293B" />
-            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding TotalAmountText}" BackgroundColor="White" TextColor="#0F172A" />
+            <Entry Placeholder="0.00" Keyboard="Numeric" Text="{Binding TotalAmountText}" BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
             <Label Text="Paid By" FontAttributes="Bold" TextColor="#1E293B" />
             <Picker ItemsSource="{Binding Members}"
@@ -77,7 +77,7 @@
                                            Keyboard="Numeric"
                                            WidthRequest="90"
                                            HorizontalTextAlignment="End"
-                                           BackgroundColor="#F6FBF5" />
+                                           BackgroundColor="#F6FBF5" TextColor="#0F172A" PlaceholderColor="#64748B" />
                                 </VerticalStackLayout>
                             </Grid>
                         </Border>

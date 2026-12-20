@@ -22,12 +22,12 @@
             </Border>
 
             <Label Text="Group Name" FontAttributes="Bold" TextColor="#0F172A" />
-            <Entry Placeholder="e.g., Pokhara Weekend Trip" Text="{Binding GroupName}" BackgroundColor="White" />
+            <Entry Placeholder="e.g., Pokhara Weekend Trip" Text="{Binding GroupName}" BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
 
             <Label Text="Currency" FontAttributes="Bold" TextColor="#0F172A" />
             <Picker ItemsSource="{Binding AvailableCurrencies}"
                     SelectedItem="{Binding SelectedCurrency}"
-                    BackgroundColor="White" />
+                    BackgroundColor="White" TextColor="#0F172A" />
 
             <Label Text="Invite Friend by @username" FontAttributes="Bold" TextColor="#0F172A" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -35,7 +35,7 @@
                        Placeholder="e.g., bob"
                        Text="{Binding NewInvitedUsername}"
                        Keyboard="Plain"
-                       BackgroundColor="White" />
+                       BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
                 <Button Grid.Column="1"
                         Text="Add @"
                         Command="{Binding AddInviteByUsernameCommand}"
@@ -49,13 +49,13 @@
                 <Picker Grid.Column="0"
                         ItemsSource="{Binding CountryCodeOptions}"
                         SelectedItem="{Binding SelectedCountryCode}"
-                        BackgroundColor="White" />
+                        BackgroundColor="White" TextColor="#0F172A" />
                 <Entry Grid.Column="1"
                        Placeholder="10 digits"
                        Keyboard="Numeric"
                        MaxLength="10"
                        Text="{Binding NewInvitedPhone}"
-                       BackgroundColor="White" />
+                       BackgroundColor="White" TextColor="#0F172A" PlaceholderColor="#64748B" />
                 <Button Grid.Column="2"
                         Text="Add"
                         Command="{Binding AddInviteByPhoneCommand}"

@@ -23,12 +23,13 @@ public sealed class CreateGroupViewModel : BaseViewModel
     private string _newInvitedPhone = string.Empty;
 
     public IReadOnlyList<CurrencyCode> AvailableCurrencies { get; } = new[] { CurrencyCode.USD, CurrencyCode.EUR, CurrencyCode.INR, CurrencyCode.NPR };
-    public IReadOnlyList<CountryDialCodeOption> CountryCodeOptions { get; } =
-    [
-        new("Nepal (+977)", "+977"),
-        new("India (+91)", "+91"),
-        new("US/Canada (+1)", "+1")
-    ];
+        public IReadOnlyList<CountryDialCodeOption> CountryCodeOptions { get; } =
+[
+    new("US (+1)", "+1"),
+    new("Canada (+1)", "+1"),
+    new("India (+91)", "+91"),
+    new("Nepal (+977)", "+977")
+];
 
     public ObservableCollection<InvitedFriendItem> InvitedFriends { get; } = [];
 
